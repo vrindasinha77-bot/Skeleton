@@ -113,6 +113,11 @@ pub fn routes_with_public(state: AppState, public_dir: &Path) -> Router {
         .fallback_service(ServeDir::new(public_dir))
 }
 
+/// The base route table using the default public directory.
+pub fn routes(state: AppState) -> Router {
+    routes_with_public(state, std::path::Path::new(PUBLIC_DIR))
+}
+
 /// The server's router: every route wrapped in the Black Box layer.
 pub fn build_router(state: AppState) -> Router {
     blackbox::with_blackbox(routes(state))
