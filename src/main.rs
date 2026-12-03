@@ -92,19 +92,6 @@ fn port_from(raw: Option<&str>) -> u16 {
     }
 }
 
-// Read PORT from Render, default to 8080 for local development
-let port = std::env::var("PORT")
-    .unwrap_or_else(|_| "8080".to_string())
-    .parse::<u16>()
-    .unwrap_or(8080);
-
-let addr = SocketAddr::from(([0, 0, 0, 0], port)); // Bind to 0.0.0.0, NOT 127.0.0.1
-
-/// The route table, without the Black Box layer.
-pub fn routes(state: AppState) -> Router {
-    routes_with_public(state, Path::new(PUBLIC_DIR))
-}
-
 /// The route table with the frontend served from `public_dir`. API routes are
 /// matched first; any other path is looked up in `public_dir`, so `/` serves
 /// `index.html`. ServeDir rejects paths that would leave `public_dir`.
@@ -220,9 +207,19 @@ async fn main() {
     let app = build_router(state);
 
     // 7. Listen. A busy port is a logged error and exit 1, not a panic.
-    let addr = listen_addr(std::env::var("PORT").ok().as_deref());
+    // Read PORT from Render, default to 8080
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "8080".to_string())
+        .parse::<u16>()
+        .unwrap_or(8080);
+    
+    // Bind to 0.0.0.0 for Render
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+
+    // --- Replace the OLD `let addr = ...` line with the above ---
+
     let listener = match tokio::net::TcpListener::bind(addr).await {
-        Ok(listener) => listener,
+        Ok(l) => l,
         Err(e) => fatal(format_args!("cannot listen on {}: {}", addr, e)),
     };
     log::info!("switch server listening on http://{}", addr);
@@ -231,6 +228,7 @@ async fn main() {
     if let Err(e) = axum::serve(listener, app).await {
         fatal(format_args!("server stopped: {}", e));
     }
+
 }
 
 #[cfg(test)]
