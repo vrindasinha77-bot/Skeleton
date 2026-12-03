@@ -74,24 +74,6 @@ const PUBLIC_DIR: &str = "public";
 /// Largest audio upload accepted by `/ghost/voice` (10 MiB).
 const MAX_AUDIO_BYTES: usize = 10 * 1024 * 1024;
 
-/// Port used when `PORT` is unset or not a valid port number.
-const DEFAULT_PORT: u16 = 8080;
-
-/// The port to listen on, from the `PORT` environment variable that hosts such as
-/// Render set. A missing value gives 8080; an unusable one is logged and gives 8080.
-fn port_from(raw: Option<&str>) -> u16 {
-    match raw.map(str::trim) {
-        None | Some("") => DEFAULT_PORT,
-        Some(text) => match text.parse::<u16>() {
-            Ok(port) if port != 0 => port,
-            _ => {
-                log::warn!("PORT '{}' is not a valid port number; using {}", text, DEFAULT_PORT);
-                DEFAULT_PORT
-            }
-        },
-    }
-}
-
 /// The route table with the frontend served from `public_dir`. API routes are
 /// matched first; any other path is looked up in `public_dir`, so `/` serves
 /// `index.html`. ServeDir rejects paths that would leave `public_dir`.
