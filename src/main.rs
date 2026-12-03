@@ -92,10 +92,13 @@ fn port_from(raw: Option<&str>) -> u16 {
     }
 }
 
-/// Every network interface (`0.0.0.0`), so a container's published port is reachable.
-fn listen_addr(raw_port: Option<&str>) -> SocketAddr {
-    SocketAddr::from(([0, 0, 0, 0], port_from(raw_port)))
-}
+// Read PORT from Render, default to 8080 for local development
+let port = std::env::var("PORT")
+    .unwrap_or_else(|_| "8080".to_string())
+    .parse::<u16>()
+    .unwrap_or(8080);
+
+let addr = SocketAddr::from(([0, 0, 0, 0], port)); // Bind to 0.0.0.0, NOT 127.0.0.1
 
 /// The route table, without the Black Box layer.
 pub fn routes(state: AppState) -> Router {
