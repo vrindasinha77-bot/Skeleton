@@ -1,0 +1,14 @@
+﻿{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Cargo Check on Rust Save",
+      "trigger": "PostFileSave",
+      "matcher": "\\.rs$",
+      "action": {
+        "type": "command",
+        "command": "cargo check 2>&1"
+      }
+    }
+  ]
+}

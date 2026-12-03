@@ -1,0 +1,12 @@
+﻿# Keep the build context small and free of local data.
+target/
+.git/
+.kiro/
+scripts/
+tests/
+*.dat
+*.log
+*.bin
+*.tmp
+Dockerfile
+.dockerignore

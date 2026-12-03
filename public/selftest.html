@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SELFTEST RUNNING</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; background: #0b0910; color: #ece7f5; margin: 2rem; }
+    .pass { color: #8fd18a; } .fail { color: #ff8f9c; font-weight: 600; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body data-status="running">
+  <h1>Phantom Peace: self-test</h1>
+  <p>Checks the pure helpers in app.js. Open this page in a browser; no build tools are needed.</p>
+  <pre id="log"></pre>
+  <p id="summary"></p>
+  <script type="module">
+    import * as app from './app.js';
+
+    const log = document.getElementById('log');
+    const results = [];
+    function check(name, ok, detail = '') {
+      results.push({ name, ok });
+      const line = document.createElement('div');
+      line.className = ok ? 'pass' : 'fail';
+      line.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : '  -> ' + detail}`;
+      log.appendChild(line);
+      (ok ? console.log : console.error)(line.textContent);
+    }
+
+    // Seeded xorshift32, so a failure can be reproduced.
+    let seed = 0x9e3779b9;
+    const rand = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
+    const pick = (list) => list[Math.floor(rand() * list.length)];
+    const randomString = (alphabet, maxLen) => { let s = ''; const n = Math.floor(rand() * (maxLen + 1)); for (let i = 0; i < n; i++) s += pick(alphabet); return s; };
+
+    // ---- Name validation (Property 3) ----
+    const nameCases = [
+      ['', false], ['   ', false], ['Sam', true], ['  Sam  ', true], ['Mary Jane', true],
+      ['a'.repeat(24), true], ['a'.repeat(25), false], ['\u092A\u094D\u0930\u093F\u092F\u093E', true], ['Zoe\u0308', true],
+      ['\uD835\uDC9C'.repeat(24), true], ['\uD835\uDC9C'.repeat(25), false],
+      ['Mary-Jane', false], ["O'Brien", false], ['Sam1', false], ['Sam\uD83D\uDE00', false], ['<img src=x>', false], ['Sam\tLee', false],
+    ];
+    for (const [input, expected] of nameCases) {
+      const r = app.validateName(input);
+      check(`validateName(${JSON.stringify(input)}) is ${expected}`, r.ok === expected && (!r.ok || r.value === input.trim()));
+    }
+    {
+      const alphabet = ['a', 'Z', '\u00e9', '\u093F', '\u092A', ' ', '\t', '1', '-', "'", '\uD83D\uDE00', '\uD835\uDC9C', '<', '\u00a0'];
+      let bad = null;
+      for (let i = 0; i < 400 && !bad; i++) {
+        const s = randomString(alphabet, 30);
+        const trimmed = s.trim();
+        const cps = Array.from(trimmed);
+        const expected = cps.length >= 1 && cps.length <= 24 && cps.every((c) => /^[\p{L}\p{M} ]$/u.test(c));
+        const r = app.validateName(s);
+        if (r.ok !== expected || (r.ok && r.value !== trimmed)) bad = JSON.stringify(s);
+      }
+      check('Property 3: validateName matches the rule for 400 random strings', !bad, bad);
+    }
+
+    // ---- Transitions (Property 4) ----
+    {
+      let current = 'STEP_1';
+      let bad = null;
+      for (let i = 0; i < 400 && !bad; i++) {
+        const requested = pick([...app.STEPS, 'BOGUS', null, undefined, 'toString']);
+        const next = app.stepAfterRequest(current, requested);
+        const expected = app.nextStep(current);
+        if (!(next === current || (next === expected && requested === expected))) bad = `${current} -> ${requested} gave ${next}`;
+        current = next;
+        if (current === 'COMPLETE') current = 'STEP_1';
+      }
+      check('Property 4: only the immediate successor is accepted (400 random requests)', !bad, bad);
+      let walk = 'STEP_1'; const visited = [walk];
+      while (app.nextStep(walk)) { walk = app.stepAfterRequest(walk, app.nextStep(walk)); visited.push(walk); }
+      check('A valid walk visits every step in order', visited.join() === app.STEPS.join(), visited.join());
+      check('COMPLETE has no successor and FINALE leads only to COMPLETE', app.nextStep('COMPLETE') === null && app.nextStep('FINALE') === 'COMPLETE');
+      check('COMPLETE cannot be reached by skipping the FINALE', app.stepAfterRequest('STEP_7', 'COMPLETE') === 'STEP_7');
+    }
+
+    // ---- Step 1 gate (Property 5) ----
+    {
+      const names = ['', 'Sam', 'x'.repeat(30), 'Ann Lee', '42', '  '];
+      let bad = null;
+      for (let i = 0; i < 400 && !bad; i++) {
+        const s = { userName: pick(names), selectedAesthetic: pick(['', ...app.THEMES.map((t) => t.name)]), selectedCharacter: pick(['', ...app.CHARACTERS]) };
+        const expected = app.validateName(s.userName).ok && s.selectedAesthetic !== '' && s.selectedCharacter !== '';
+        if (app.canContinueStep1(s) !== expected) bad = JSON.stringify(s);
+      }
+      check('Property 5: continue is enabled exactly when name, theme and avatar are set', !bad, bad);
+      check('There are 5 themes and 4 avatars', app.THEMES.length === 5 && app.CHARACTERS.length === 4);
+    }
+
+    // ---- Safe interpolation (Property 6) ----
+    {
+      const nasty = ['<img src=x onerror=alert(1)>', '"><script>alert(1)<\/script>', '&amp;', '{name}', '<b>Sam</b>'];
+      let bad = null;
+      for (let i = 0; i < 200 && !bad; i++) {
+        const name = rand() < 0.5 ? pick(nasty) : randomString(['<', '>', '"', "'", '&', 'a', ' ', '/'], 20);
+        const host = document.createElement('div');
+        const p = document.createElement('p');
+        host.appendChild(p);
+        p.textContent = app.formatLine('Hello {name}, welcome to the path.', { userName: name });
+        if (host.querySelectorAll('*').length !== 1 || !p.textContent.includes(name)) bad = JSON.stringify(name);
+      }
+      check('Property 6: names render as text and never create elements', !bad, bad);
+      check('formatLine leaves unknown placeholders as written', app.formatLine('{unknown} {name}', { userName: 'Sam' }) === '{unknown} Sam');
+    }
+
+    // ---- Speech plan (Property 8) ----
+    {
+      let bad = null;
+      for (let i = 0; i < 400 && !bad; i++) {
+        const speaker = pick(['ghost', 'narrator', 'witch', 'girl', 'owl', 'mentor', 'unknown', 'toString', 'constructor']);
+        const soundOn = rand() < 0.5;
+        const s = { userName: pick(['Sam', 'Ann', '', '<i>x</i>']) };
+        const line = { speaker, text: pick(['Hi {name}.', 'Breathe slowly, {name}.', 'The night is long.']) };
+        s.selectedMentor = pick(['', 'Witch', 'Scary Pumpkin']);
+        const plan = app.speechPlan(line, s, soundOn);
+        const profile = app.profileForLine(line, s);
+        const expected = soundOn && profile ? { text: app.formatLine(line.text, s), profile } : null;
+        const same = expected === null ? plan === null : plan && plan.text === expected.text && plan.profile === expected.profile;
+        if (!same) bad = `${speaker} sound=${soundOn}`;
+      }
+      check('Property 8: speech says exactly the line text, with the speaker\'s voice, never with sound off', !bad, bad);
+      check('The narrator is voiced, since there are no dialogue boxes', app.speechPlan({ speaker: 'narrator', text: 'Hush.' }, {}, true) !== null);
+      check('The little girl has a higher voice than the witch', app.VOICE_PROFILES.girl.pitch > app.VOICE_PROFILES.witch.pitch);
+      const P = app.VOICE_PROFILES;
+      const is = (p, voice, pitch, rate) => p.voice === voice && p.pitch === pitch && p.rate === rate;
+      check('The little ghost is hollow and slow (child voice, pitch 0.35, rate 0.75)', is(P.ghost, 'child', 0.35, 0.75));
+      check('The little girl is low and eerie (child voice, pitch 0.40, rate 0.80)', is(P.girl, 'child', 0.4, 0.8));
+      check('The witch is the deepest and slowest (female voice, pitch 0.30, rate 0.70)', is(P.witch, 'female', 0.3, 0.7));
+      check('Every horror voice is pitched 0.3 to 0.4 and slowed to 0.7 to 0.8',
+        [P.ghost, P.girl, P.witch].every((p) => p.pitch >= 0.3 && p.pitch <= 0.4 && p.rate >= 0.7 && p.rate <= 0.8));
+      check('The ugly man is very deep and gravelly (male voice, pitch 0.42, rate 0.74)', is(P.skeleton, 'male', 0.42, 0.74));
+      check('At the table every mentor turns warm and calm (pitch 0.95, rate 0.90)',
+        app.MENTORS.every((m) => app.mentorVoice(m.name).pitch === 0.95 && app.mentorVoice(m.name).rate === 0.9) && app.mentorVoice('Witch').voice === 'female');
+      {
+        const v = (name, lang = 'en-US', localService = true) => ({ name, lang, localService });
+        const voices = [v('Google Deutsch', 'de-DE'), v('Microsoft David - English (United States)'), v('Microsoft Zira - English (United States)'), v('Microsoft Ana Online (Natural) - English (United States)', 'en-US', false), v('Google UK English Male', 'en-GB', false)];
+        const picked = app.pickVoices(voices);
+        check('Voices are told apart by name: child, female, male',
+          app.voiceGender(voices[1]) === 'male' && app.voiceGender(voices[2]) === 'female' && app.voiceGender(voices[3]) === 'child' && app.voiceGender({ name: 'Mystery' }) === '' && app.voiceGender(v('Google UK English Female', 'en-GB')) === 'female');
+        check('Each character kind gets a distinct English voice; the whispery Zira and Google UK English Male win over other voices',
+          picked.male === voices[4] && picked.female === voices[2] && picked.child === voices[3] && new Set([picked.male, picked.female, picked.child]).size === 3);
+        const noEerie = app.pickVoices([voices[1], v('Microsoft Susan'), v('Microsoft Hazel - English (United Kingdom)', 'en-GB', false)]);
+        check('Hazel beats a local female voice; without an eerie male voice, local male voices come first',
+          noEerie.female.name.startsWith('Microsoft Hazel') && noEerie.male === voices[1]);
+        const onlyOne = app.pickVoices([voices[2]]);
+        check('With few voices installed, every kind still gets one (child falls back to female)', onlyOne.child === voices[2] && onlyOne.male === voices[2] && app.pickVoices([]).any === null);
+      }
+      {
+        const line = 'Hush... something is rolling toward us, through the leaves. It knows your name.';
+        const chunks = app.eerieChunks(line);
+        check('Horror lines break at ellipses, commas and sentence ends', chunks.map((c) => c.text).join('|') === 'Hush...|something is rolling toward us,|through the leaves.|It knows your name.');
+        check('Each eerie pause lasts 300 to 500 ms, longest after an ellipsis, none at the end',
+          chunks[0].pause === 500 && chunks[1].pause === 300 && chunks[2].pause === 450 && chunks[3].pause === 0
+          && app.PATHWAY_LINES.every((l) => app.eerieChunks(l.text).every((c, i, all) => (i === all.length - 1 ? c.pause === 0 : c.pause >= 300 && c.pause <= 500))));
+        check('Eerie chunks join back into the line', app.CARRIAGE_LINES.every((l) => app.eerieChunks(l.text).map((c) => c.text).join(' ') === l.text.trim()));
+      }
+      check('The chocolate hands itself over after 10 seconds if nobody clicks', app.CHOCOLATE_AUTO_MS === 10000);
+      {
+        const pts = app.batPoints(1);
+        const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+        const width = Math.max(...xs) - Math.min(...xs), height = Math.max(...ys) - Math.min(...ys);
+        const left = pts.filter((p) => p.part === 'l'), right = pts.filter((p) => p.part === 'r');
+        check('The smoke gathers into a bat: two mirrored wings far wider than the body',
+          width > 3 * height && left.length === right.length && left.length >= 30
+          && left.every((p, i) => Math.abs(p.x + right[i].x) < 1e-9 && p.y === right[i].y) && pts.some((p) => p.part === 'b'));
+        check('The bat scales with the screen', Math.abs(app.batPoints(0.5)[3].x * 2 - pts[3].x) < 1e-9);
+      }
+      {
+        const h = app.HOMEWARD_LINES;
+        check('Step 7: the traveller rides the cat away, then walks up and touches the gate of home',
+          h.some((l) => l.act === 'ride' && l.cue === 'ride') && h.some((l) => l.act === 'touchGate' && l.text.startsWith('Your hand is on the gate of home')) && h.some((l) => l.act === 'smoke'));
+      }
+      check('No utterance can hold the story for more than 15 seconds',
+        app.UTTERANCE_MAX_MS === 15000 && app.utteranceTimeoutMs('word '.repeat(400), app.VOICE_PROFILES.skeleton) === 15000
+        && app.utteranceTimeoutMs('Hush...', app.VOICE_PROFILES.ghost) < 15000);
+      check('Mentor lines use the warm voice', app.profileForLine({ speaker: 'mentor' }, { selectedMentor: 'Witch' }) === app.WARM_PROFILES.witch);
+      check('Speech is queued one sentence per chunk',
+        app.speechChunks('One sentence. Two sentences? Three!').join('|') === 'One sentence.|Two sentences?|Three!' && app.speechChunks('  ').length === 0);
+      check('Silent reading time grows with length and slows for slow voices',
+        app.readingMs('a b c', app.VOICE_PROFILES.girl) < app.readingMs('a b c d e f g h', app.VOICE_PROFILES.girl)
+        && app.readingMs('a b c d', app.VOICE_PROFILES.skeleton) > app.readingMs('a b c d', app.VOICE_PROFILES.girl));
+      check('speechFallbackMs grows with the length of the line', app.speechFallbackMs('a b c', app.VOICE_PROFILES.witch) < app.speechFallbackMs('a '.repeat(200), app.VOICE_PROFILES.witch));
+    }
+
+    // ---- Story text ----
+    {
+      check('The first pathway line is the ghost greeting the user by name', app.PATHWAY_LINES[0].speaker === 'ghost' && app.PATHWAY_LINES[0].text.includes('{name}'));
+      check('Every pathway line has a known speaker', app.PATHWAY_LINES.every((l) => Object.prototype.hasOwnProperty.call(app.SPEAKER_NAMES, l.speaker)));
+      const joined = app.FINALE_LINES.map((l) => l.text).join(' ');
+      check('Finale lines join back into the two Note 101 passages exactly, then the shelter line', joined === `${app.NOTE_101_QUOTES.join(' ')} ${app.FINALE_SHELTER_LINE}`);
+      check('The witch\'s last sentence is about taking shelter of the Lord\'s name',
+        app.FINALE_LINES[app.FINALE_LINES.length - 1].text === app.FINALE_SHELTER_LINE && /shelter of the holy name of Lord Krishna/.test(app.FINALE_SHELTER_LINE));
+      check('Each theme has its own road and castle picture',
+        app.THEMES.every((t) => app.themeBackdrop(t.name, 'road') === `assets/theme-${t.slug}_road.jpeg` && app.themeBackdrop(t.name, 'castle') === `assets/theme-${t.slug}_castle.jpeg`)
+        && app.themeBackdrop('', 'road') === '' && app.themeBackdrop('Crimson Moon', 'moon') === '');
+      check('Every mouth on a picture sits inside the picture',
+        Object.values(app.ART).every((a) => !a.mouth || (a.mouth.x > 0 && a.mouth.x < 1 && a.mouth.y > 0 && a.mouth.y < 1 && a.mouth.w > 0 && a.mouth.w < 1))
+        && ['ghost', 'witch', 'girl', 'owl', 'pumpkin'].every((k) => app.ART[k].mouth));
+      {
+        const h = app.HOMEWARD_LINES;
+        const uglyLaugh = h.find((l) => l.speaker === 'skeleton' && l.sfx === 'laugh');
+        check('The Ugly Man laughs before his last words; the witch keeps her own laugh',
+          !!uglyLaugh && app.laugherFor(uglyLaugh) === 'skeleton' && app.laugherFor(app.CARRIAGE_LINES.find((l) => l.sfx === 'laugh')) === 'witch'
+          && app.laugherFor({ sfx: 'laugh', laugher: 'nobody' }) === 'witch' && app.laugherFor({ text: 'x' }) === null);
+        check('Step 7: the cat walks in then sits, and the Ugly Man\'s clip plays from the moment he appears',
+          h.some((l) => l.cue === 'cat' && l.act === 'catArrive') && h.some((l) => l.cue === 'skeleton' && l.act === 'escort') && !h.some((l) => l.cue === 'home' && l.act === 'escort') && app.CAT_WALK_IN_MS === 2200);
+      }
+      check('Every finale line is spoken by the witch and is non-empty', app.FINALE_LINES.length > 1 && app.FINALE_LINES.every((l) => l.speaker === 'witch' && l.text.trim()));
+      check('The witch has a voice profile', app.voiceFor('witch') !== null);
+      check('Note 101 starts and ends where the script does', app.NOTE_101_QUOTES[0].startsWith('What happened?') && app.NOTE_101_QUOTES[1].endsWith('through materialistic exposure.'));
+      check('splitIntoLines round-trips random sentences', (() => {
+        for (let i = 0; i < 200; i++) {
+          const words = Array.from({ length: 5 + Math.floor(rand() * 60) }, () => pick(['Soft', 'night.', 'Why?', "'You'", '(Pure', 'souls)', 'rest!', 'and', 'the', 'Moon']));
+          const text = words.join(' ');
+          if (app.splitIntoLines(text, 40).join(' ') !== text) return false;
+        }
+        return true;
+      })());
+    }
+
+    // ---- Phase 1b: interactive scenes ----
+    {
+      check('The mirror shows the seven words in script order', app.MIRROR_WORDS.join() === 'Hatred,Desires,Anger,Greed,Attachment,Ego,Jealousy');
+      check('The gift room offers a teddy bear, a book and a rose', app.GIFTS.map((g) => g.name).join() === 'Teddy Bear,Book,Rose');
+      const names = [...app.GIFTS.map((g) => g.name), 'Sword', '', 'toString'];
+      let bad = null;
+      for (let i = 0; i < 300 && !bad; i++) {
+        let gifts = [];
+        for (let k = 0, n = Math.floor(rand() * 12); k < n; k++) gifts = app.toggleGift(gifts, pick(names));
+        const valid = gifts.every((g) => app.GIFTS.some((x) => x.name === g)) && new Set(gifts).size === gifts.length;
+        const gate = app.canLeaveGiftRoom({ selectedGifts: gifts }) === (gifts.length > 0);
+        const g = pick(app.GIFTS).name;
+        const twice = app.toggleGift(app.toggleGift(gifts, g), g);
+        const same = twice.length === gifts.length && twice.every((x) => gifts.includes(x));
+        if (!valid || !gate || !same) bad = JSON.stringify(gifts);
+      }
+      check('Gifts toggle without duplicates, and leaving needs at least one', !bad, bad);
+      check('The gift room cannot be left empty-handed', !app.canLeaveGiftRoom({ selectedGifts: [] }));
+    }
+    {
+      let bad = null;
+      for (let i = 0; i < 300 && !bad; i++) {
+        const word = randomString(['a', 'o', 'e', 'm', 'b', 't', 's', 'U', "'", '1'], 12);
+        const seq = app.visemeSequence(word);
+        const known = seq.every((v) => app.VISEMES.includes(v) && v !== 'rest');
+        const noRepeats = seq.every((v, k) => k === 0 || seq[k - 1] !== v);
+        if (!known || !noRepeats || seq.length < 1 || seq.length > 4) bad = JSON.stringify(word);
+      }
+      check('Lip shapes: every word gives 1 to 4 known mouth shapes without repeats', !bad, bad);
+      check('Lip shapes follow the sounds: a is wide, o is rounded, m closes the lips, e is half open',
+        app.visemeFor('a') === 'wide' && app.visemeFor('O') === 'round' && app.visemeFor('m') === 'closed' && app.visemeFor('e') === 'half' && app.visemeFor('t') === null);
+      check('The word "moon" closes then rounds the lips', app.visemeSequence('moon').join() === 'closed,round');
+    }
+    {
+      const all = [...app.PATHWAY_LINES, ...app.CARRIAGE_LINES, ...app.HALL_LINES, ...app.MIRROR_LINES, ...app.TABLE_LINES, ...app.HOMEWARD_LINES, ...app.FINALE_LINES];
+      check('Every story line has a known speaker with a voice',
+        all.every((l) => Object.prototype.hasOwnProperty.call(app.SPEAKER_NAMES, l.speaker) && app.voiceFor(l.speaker)));
+      check('No story line mentions a later phase', all.every((l) => !/later phase/i.test(l.text)));
+      check('No line or mock reply spells out a laugh ("ha ha")', [...all.map((l) => l.text), ...app.MOCK_REPLIES].every((t) => !/\b(ha|heh)\b/i.test(t)));
+      check('The companion ghost builds dread: no reassurance before the table',
+        app.PATHWAY_LINES.filter((l) => l.speaker === 'ghost').every((l) => !/afraid|can hurt you|welcome|proud of you|lanterns lit|watching over|nothing on this path/i.test(l.text)));
+      check('The ghost warns about the pumpkins, the shadows, the witch and the ugly man',
+        ['pumpkin', 'shadow', 'witch', 'ugly man'].every((w) => app.PATHWAY_LINES.some((l) => l.speaker === 'ghost' && l.text.toLowerCase().includes(w))));
+      const c = app.CARRIAGE_LINES;
+      check('The ghost asks if the traveller is stressed, by name', c.some((l) => l.speaker === 'ghost' && l.text === 'Oh, is it because {name} is stressed?'));
+      const girlLine = c.find((l) => l.speaker === 'girl' && l.text.startsWith('You idiot!'));
+      check('The little girl answers with the script line', !!girlLine && girlLine.text.includes('prasadam of Lord Jagannath') && girlLine.text.endsWith('divine purifier!'));
+      check('The girl\'s line has no hardcoded pronouns for the traveller', !!girlLine && !/\b(his|him|her|he|she)\b/i.test(girlLine.text) && girlLine.text.includes('{poss} mind'));
+      const said = (character) => app.formatLine(girlLine.text, { selectedCharacter: character });
+      check('Pronouns follow the avatar: Old Uncle is he/him/his',
+        said('Old Uncle').includes('dopamine in his mind') && said('Old Uncle').includes('help him to heal his soul'));
+      check('Pronouns follow the avatar: Cute Girl, Spooky Woman and Old Aunt are she/her',
+        ['Cute Girl', 'Spooky Woman', 'Old Aunt'].every((ch) => said(ch).includes('dopamine in her mind') && said(ch).includes('help her to heal her soul')));
+      check('Every avatar has pronouns, and none is left as "they"', app.CHARACTERS.every((ch) => app.pronounsFor(ch) !== app.pronounsFor('')));
+      check('The witch greets at the gate with the script line', c.some((l) => l.speaker === 'witch' && l.text.startsWith('Oh my poor child!') && l.text.endsWith("you're at the right place!")));
+      check('Taking the chocolate waits for a click on the prop, not a choice button', c.some((l) => l.gate === 'chocolate') && c.every((l) => !l.action));
+      const order = (cue) => c.findIndex((l) => l.cue === cue);
+      check('Boarding: the carriage stops, the traveller sits inside, the chocolate is taken, and only then the drive',
+        order('carriage-arrive') < order('board') && order('board') < order('drive') && c.findIndex((l) => l.gate === 'chocolate') < order('drive'));
+      check('Castle arrival: the carriage slows to a stop, then the owl swoops down', order('drive') < order('arrive-castle') && order('arrive-castle') < order('owl-swoop'));
+      check('The witch laughs with a sound effect', c.some((l) => l.sfx === 'laugh' && l.cue === 'witch-fly'));
+      check('Four mentors, each with a greeting and a voice', app.MENTORS.length === 4 && app.MENTORS.every((m) => m.greeting.trim() && app.mentorVoice(m.name)));
+      check('Every avatar has a drawing class and an image path', app.CHARACTERS.every((ch) => app.avatarFor(ch) && app.avatarFor(ch).img.startsWith('assets/')));
+    }
+
+    {
+      check('Empty counselling text is rejected', !app.validateCounselInput('   ').ok);
+      check('500 characters are accepted', app.validateCounselInput('a'.repeat(500)).ok);
+      check('501 characters are rejected', !app.validateCounselInput('a'.repeat(501)).ok);
+      check('Mock replies are deterministic', app.pickMockReply('hello') === app.pickMockReply('hello') && app.MOCK_REPLIES.includes(app.pickMockReply('hello')));
+      check('Mock replies speak as a Gita-inspired oracle',
+        app.MOCK_REPLIES.length === 5 && app.MOCK_REPLIES.some((r) => r.includes('never born and never dies')) && app.MOCK_REPLIES.some((r) => r.includes('fruit was never yours')));
+      check('Every mentor greeting, the table prompt and every mock reply name Lord Krishna as the source',
+        [...app.MENTORS.map((m) => m.greeting), app.MENTOR_PROMPT, ...app.MOCK_REPLIES].every((t) => t.includes('Lord Krishna')));
+    }
+
+    // ---- Page markup ----
+    async function pageChecks() {
+      const html = await (await fetch('index.html')).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const css = await (await fetch('styles.css')).text();
+      check('The player avatar is a transparent picture on no box: background-size contain, no-repeat, bottom-anchored, no mask, border, radius or fill',
+        /body \.player \.player-art\.avatar-art\s*\{[^}]*background-color:\s*transparent;[^}]*background-repeat:\s*no-repeat;[^}]*background-size:\s*contain;[^}]*background-position:\s*50% 100%;[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*mask-image:\s*none/.test(css)
+        && /body \.player \.player-art\.avatar-art\.has-image\s*\{[^}]*aspect-ratio:\s*var\(--art-ratio/.test(css));
+      check('The player stands about a fifth of the stage tall (width from the window height: --player-w clamp(104px, 16dvh, 170px)), not a 64 to 104px square',
+        /--player-w:\s*clamp\(104px,\s*16dvh,\s*170px\)/.test(css) && /body \.player\s*\{[^}]*width:\s*var\(--player-w\)/.test(css));
+      {
+        const alphaOf = (src) => new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            const x = c.getContext('2d', { willReadFrequently: true });
+            x.drawImage(img, 0, 0);
+            const a = (px, py) => x.getImageData(Math.min(px, c.width - 1), Math.min(py, c.height - 1), 1, 1).data[3];
+            resolve({ w: c.width, h: c.height, corners: [a(0, 0), a(c.width - 1, 0), a(0, c.height - 1), a(c.width - 1, c.height - 1)], bottom: a(Math.round(c.width / 2), c.height - 1), centre: a(Math.round(c.width / 2), Math.round(c.height * 0.4)) });
+          };
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+        const all = await Promise.all(Object.values(app.AVATARS).map((v) => alphaOf(v.img)));
+        check('All four avatar pictures are transparent PNGs (all four corners fully clear, a solid figure in the middle)',
+          all.every((a) => a && a.corners.every((v) => v === 0) && a.centre > 200), JSON.stringify(all));
+        const woman = all[1];
+        check('The Spooky Woman picture ends in a soft hem: faded to nothing at the bottom edge, with the baked-in "AI modified" badge trimmed off (780px tall, not the 864px original)',
+          !!woman && woman.bottom === 0 && woman.h === 780, JSON.stringify(woman));
+      }
+      check('The CSS has no ground-floor class at all', !/ground-floor/.test(css));
+      check('Backdrop pictures use background-size: cover and background-position: bottom center',
+        /body \.photo-bd\s*\{[^}]*background-size:\s*cover;[^}]*background-position:\s*bottom center/.test(css));
+      check('The outdoor scenes stand in a 9:16 stage, so the whole picture (moon to road) shows, and the rest of a wide window is the same picture dimmed',
+        /--stage-w:\s*min\(100vw,\s*calc\(100dvh \* 9 \/ 16\)\)/.test(css) && /\.photo-bd\.has-image::before\s*\{[^}]*position:\s*fixed/.test(css));
+      check('Characters are grounded 10% up from the bottom: the path, the carriage party, the witches, the cat and the finale slot',
+        /--feet:\s*10%/.test(css) && ['\\.path-ui', '\\.carriage-party', '\\.scene-carriage \\.witch-gate', '\\.scene-homeward \\.cat-big', '\\.finale-witch', '\\.finale-slot', '\\.gate-slot']
+          .every((sel) => new RegExp('body ' + sel + '\\s*\\{[^}]*bottom:\\s*var\\(--feet\\)').test(css)));
+      check('The closing banner is a fixed, full-screen overlay',
+        /\.scene-home \.complete-banner\s*\{[^}]*position:\s*fixed;\s*inset:\s*0/.test(css) && /\.scene-home \.banner-photo\s*\{[^}]*background-size:\s*cover/.test(css));
+      check('The page never mentions a later phase', !/later phase/i.test(doc.body.textContent));
+      check('The app is titled Phantom Peace', doc.title === 'Phantom Peace' && doc.querySelector('h1').textContent.trim() === 'Phantom Peace');
+      const s3 = doc.querySelector('[data-step="STEP_3"]');
+      check('Step 3: the girl is her picture on the carriage\'s driver seat, and the carriage is its picture alone', !!s3.querySelector('.carriage[data-art="carriage"] > .girl[data-art="girl"][data-actor="girl"]') && !!app.ART.girl.mouth && !s3.querySelector('.carriage-body, .wheel, .driver-seat, .reins, .girl-head, .girl-frock, .girl-leg'));
+      check('Step 3: the traveller and the ghost stand beside the carriage', !!s3.querySelector('.carriage-party .player-slot') && !!s3.querySelector('.carriage-party .ghost-guide') && !s3.querySelector('.path-ui .player-slot'));
+      check('Speaking characters have a mouth and arms to move',
+        [...doc.querySelectorAll('.ghost-guide')].every((g) => g.querySelector('.ghost-mouth') && g.querySelectorAll('.ghost-arm').length === 2)
+        && [...doc.querySelectorAll('.witch-figure')].every((w) => w.dataset.art === 'witch' && w.children.length === 0) && !!app.ART.witch.mouth);
+      check('The gift room has three gifts', doc.querySelectorAll('.gift').length === 3);
+      check('Four mentors can be chosen', doc.querySelectorAll('#mentor-group [role="radio"]').length === 4);
+      check('The mirror scene has a Run Away button', !!doc.querySelector('[data-step="STEP_5"] .run-away'));
+      check('Every scene after Step 1 has a place for the player',
+        ['STEP_2', 'STEP_3', 'STEP_4', 'STEP_5', 'STEP_6', 'STEP_7', 'FINALE', 'COMPLETE'].every((s) => doc.querySelector(`[data-step="${s}"] .player-slot`)));
+      check('Voice only: no dialogue boxes or Next buttons anywhere', doc.querySelectorAll('.dialogue, .story-dialogue, .dialogue-next, .dialogue-done, .dialogue-text').length === 0);
+      check('Screen readers still get every line through one live region', !!doc.querySelector('#sr-live[aria-live="polite"]'));
+      check('Captions start hidden and have their own toggle', doc.querySelector('#captions').hidden && !!doc.querySelector('#cc-toggle[aria-pressed="false"]'));
+      const laugh = doc.querySelector('audio#witch-laugh-audio');
+      const uglyLaugh = doc.querySelector('audio#ugly-man-laugh-audio');
+      check('The witch and the Ugly Man each have a laugh audio hook pointing at the files in assets/audio',
+        !!laugh && laugh.getAttribute('src') === 'assets/audio/freesound_community-witch-laugh-95203.mp3' && laugh.getAttribute('preload') === 'auto'
+        && !!uglyLaugh && decodeURI(uglyLaugh.getAttribute('src')) === 'assets/audio/audiovisuaiseu-spooky-wizard-laugh-02-253265 (1).mp3'
+        && app.LAUGHS.witch.audio === 'witch-laugh-audio' && app.LAUGHS.skeleton.audio === 'ugly-man-laugh-audio');
+      const starter = doc.querySelector('[data-step="STEP_1"] video.starter-video');
+      check('Step 1 has a muted, looping, inline starter clip behind the choices',
+        !!starter && starter.muted !== undefined && starter.hasAttribute('muted') && starter.hasAttribute('loop') && starter.hasAttribute('playsinline')
+        && starter.querySelector('source').getAttribute('src') === app.VIDEOS.starter && starter.getAttribute('aria-hidden') === 'true');
+      const escort = doc.querySelector('[data-step="STEP_7"] video.escort-video');
+      check('Step 7 has the muted Ugly Man escort clip behind the walk home',
+        !!escort && escort.hasAttribute('muted') && escort.querySelector('source').getAttribute('src') === app.VIDEOS.escort);
+      const artOf = (sel) => doc.querySelector(sel)?.dataset.art;
+      check('Speaking characters carry their pictures: ghost, girl, witch, owl and the pumpkin mentor',
+        artOf('[data-step="STEP_2"] .ghost-guide') === 'ghost' && artOf('.carriage .girl') === 'girl' && artOf('.witch-gate') === 'witch'
+        && artOf('.owl-gate') === 'owl' && artOf('.finale-witch') === 'witch' && artOf('.mentor-pumpkin') === 'pumpkin' && artOf('.m-witch .mentor-figure') === 'witch');
+      check('The black cat has a walking and a sitting picture',
+        artOf('[data-step="STEP_7"] .cat-big') === 'cat-walking cat-sitting' && artOf('[data-step="STEP_2"] .cat.c-1') === 'cat-sitting');
+      check('The gift room shows the room picture behind and the gift table picture in front',
+        doc.querySelector('.gift-room .room-photo').dataset.img === 'assets/gift_room.jpeg' && artOf('.gift-room .gift-table-photo') === 'gift-table');
+      check('Outdoor road scenes get the theme road; the carriage also gets the theme castle',
+        !!doc.querySelector('[data-step="STEP_2"] [data-theme-photo="road"]') && !!doc.querySelector('[data-step="STEP_3"] [data-theme-photo="road"]')
+        && !!doc.querySelector('[data-step="STEP_3"] [data-theme-photo="castle"]'));
+      const music = (id, src) => { const a = doc.querySelector(`audio#${id}`); return !!a && a.getAttribute('src') === src && a.hasAttribute('loop'); };
+      check('Horror and warm music tracks are hooked up and loop', music('bg-horror-music', 'assets/audio/horror-bg.mp3') && music('bg-warm-music', 'assets/audio/warm-bg.mp3'));
+      check('No outdoor scene draws a ground band, house, cat, skeleton, witch, carriage or night sky in CSS: the pictures are the world',
+        !doc.querySelector('.ground-floor, .home-house, .house-gate, .skeleton, .skel-skull, .cat-shape, .witch-arm, .witch-head, .witch-cloak, .carriage-body, .carriage-door, .wheel, .driver-seat, .reins, .girl-head, .girl-frock, .bd-night, .bd-road, .castle-gate, .moon, .layer-sky, .layer-castle, .layer-trees, .layer-road, .home-sky, .home-path, .door-light, .fireflies, .cobble-road')
+        && !!doc.querySelector('[data-step="STEP_2"] .photo-road[data-theme-photo]') && !!doc.querySelector('[data-step="STEP_3"] .photo-road[data-theme-photo]') && !!doc.querySelector('[data-step="STEP_3"] .photo-castle[data-theme-photo]')
+        && !!doc.querySelector('[data-step="STEP_7"] .photo-road-home') && !!doc.querySelector('[data-step="FINALE"] .photo-home') && !!doc.querySelector('[data-step="COMPLETE"] .photo-home'));
+      check('Step 2: seven real pumpkins (assets/spooky_pumpkin.jpeg) are scattered along the bottom of the road, and no pumpkin is drawn in CSS',
+        doc.querySelectorAll('[data-step="STEP_2"] .road-pumpkins .road-pumpkin[data-art="road-pumpkin"]').length === 7
+        && app.ART['road-pumpkin'].src === 'assets/spooky_pumpkin.jpeg' && !doc.querySelector('.pumpkin.p-1, .pumpkin.p-2, .pumpkin.p-3')
+        && /\.rp-1\s*\{[^}]*left:\s*10%;\s*bottom:\s*5%/.test(css) && /\.rp-2\s*\{[^}]*left:\s*40%;\s*bottom:\s*8%/.test(css) && /\.road-pumpkins\s*\{[^}]*mix-blend-mode:\s*screen/.test(css));
+      check('Step 5: the mirror is at most min(600px, 90vw) wide, fits the window, and its words are large (6% of the mirror width or more)',
+        /--mirror-w:\s*min\(600px,\s*90vw,/.test(css) && /body \.scene-mirror \.mirror(, body \.scene-mirror \.mirror\.has-art)?\s*\{[^}]*width:\s*var\(--mirror-w\)/.test(css)
+        && /\.blood-word\s*\{[^}]*font-size:\s*calc\(var\(--mirror-w\) \* 0\.0(6|7)/.test(css) && /\.handprint\s*\{[^}]*var\(--mirror-w\)/.test(css));
+      check('The mirror glass carries shadowed handprints', doc.querySelectorAll('[data-step="STEP_5"] .mirror-glass .handprint').length >= 3);
+      check('Step 7: the cat has a saddle for the traveller, and a gate to reach for',
+        !!doc.querySelector('[data-step="STEP_7"] .cat-big .cat-saddle') && !doc.querySelector('.cat-shape, .sparkle-eyes') && !!doc.querySelector('[data-step="STEP_7"] .gate-slot') && !!doc.querySelector('[data-step="STEP_7"] .gate-target'));
+      check('The traveller has an arm that can reach out', !!doc.querySelector('#player .player-arm .player-hand'));
+      check('The finale opens with the traveller at the gate of home', !!doc.querySelector('[data-step="FINALE"] .finale-slot.player-slot'));
+      const room = doc.querySelector('[data-step="STEP_4"] .gift-room .room');
+      check('The gift room is furnished: walls, floor, rug, window, lamp, bed with pillows and blanket, sofa, table and chairs',
+        !!room && ['.room-wall', '.room-floor', '.room-rug', '.room-window', '.room-lamp', '.room-bed .bed-blanket', '.room-sofa .sofa-cushion', '.room-table .rt-top'].every((sel) => room.querySelector(sel))
+        && room.querySelectorAll('.bed-pillow').length === 2 && room.querySelectorAll('.room-chair').length === 2);
+      check('Each gift is a wrapped box with a lid and a ribbon', [...doc.querySelectorAll('.gift')].every((g) => g.querySelector('.gift-box .gift-lid') && g.querySelector('.gift-box .gift-ribbon')));
+      const gates = [...doc.querySelectorAll('[data-gate]')];
+      check('Every story gate is marked: chocolate, gifts, Carry them onward, Run Away, mentors, Rise from the table, home door',
+        ['chocolate', 'gift', 'gifts-continue', 'run-away', 'mentor', 'rise', 'home-door'].every((g) => gates.some((el) => el.dataset.gate === g))
+        && gates.filter((el) => el.dataset.gate === 'gift').length === 3 && gates.filter((el) => el.dataset.gate === 'mentor').length === 4);
+      check('Every gate is a native button (Enter and Space work) with an accessible name',
+        gates.every((el) => el.tagName === 'BUTTON' && el.getAttribute('type') === 'button' && (el.getAttribute('aria-label') || el.textContent.trim())));
+      check('No button asks to take the chocolate as a choice', ![...doc.querySelectorAll('button')].some((b) => /take the chocolate/i.test(b.textContent)));
+      check('Step 3: the chocolate is a clickable prop in the girl\'s hand, drawn in SVG', !!s3.querySelector('.carriage button.chocolate-prop svg'));
+      check('Step 3: the carriage has a cabin seat for the traveller', !!s3.querySelector('.carriage .cabin .cabin-seat'));
+      check('Step 3: the owl can swoop and the witch stands in front', !!s3.querySelector('.owl-gate .owl-wing') && !!s3.querySelector('.witch-gate[data-actor="witch"]'));
+      check('Every speaking character on stage has a mouth to move (drawn, or a mouth layer on its picture)', [...doc.querySelectorAll('[data-actor]')].every((a) => a.querySelector('.mouth') || [a, ...a.querySelectorAll('[data-art]')].some((el) => app.ART[el.dataset.art] && app.ART[el.dataset.art].mouth)));
+      const s6 = doc.querySelector('[data-step="STEP_6"]');
+      check('Step 6: a visible wooden table and two chairs', !!s6.querySelector('.wood-table .table-top') && s6.querySelectorAll('.chair').length === 2);
+      check('Step 6: the table offers a microphone and a text field', !!s6.querySelector('.counsel-bar #mic-button') && !!s6.querySelector('.counsel-bar #counsel-input') && !!s6.querySelector('.counsel-bar #counsel-send'));
+      check('Step 6: a safety note exists for words of self-harm', !!s6.querySelector('.safety-note[role="alert"]'));
+      check('Step 7: rim-lit smoke has a place to rise from', !!doc.querySelector('[data-step="STEP_7"] .rim-smoke'));
+      const home = doc.querySelector('[data-step="COMPLETE"]');
+      check('The ending is the home picture, with the banner picture as a full-screen overlay (not a small box)',
+        !!home.querySelector('.photo-home') && !home.querySelector('.home-house') && !!home.querySelector('.complete-banner .banner-photo[data-img="assets/background_forThankYouBanner.jpeg"]') && !!home.querySelector('.home-door-slot'));
+      {
+        const files = new Set([
+          ...Object.values(app.ART).map((a) => a.src), ...Object.values(app.VIDEOS), ...Object.values(app.AVATARS).map((a) => a.img),
+          ...app.THEMES.flatMap((t) => [app.themeBackdrop(t.name, 'road'), app.themeBackdrop(t.name, 'castle')]),
+          ...[...doc.querySelectorAll('[data-img]')].map((el) => el.dataset.img),
+          ...[...doc.querySelectorAll('audio[src]')].filter((a) => a.id.includes('laugh')).map((a) => a.getAttribute('src')),
+        ]);
+        const missing = [];
+        await Promise.all([...files].map(async (f) => { const r = await fetch(f, { method: 'HEAD' }).catch(() => null); if (!r || !r.ok) missing.push(f); }));
+        check(`Every picture, clip and laugh the story uses exists in public/assets (${files.size} files)`, missing.length === 0, missing.join(', '));
+      }
+      check('The finale ends at a door the user opens, not a text button', !!doc.querySelector('#finale-gate.door-prop[aria-label]') && doc.querySelector('#finale-gate').textContent.trim() === '');
+    }
+
+    async function counselProperty() {
+      let bad = null;
+      let shapeOk = true;
+      for (let i = 0; i < 150 && !bad; i++) {
+        const status = pick([200, 201, 400, 401, 404, 500, 503]);
+        const kind = pick(['good', 'empty', 'blank', 'missing', 'number', 'invalid', 'null', 'throw', 'hang']);
+        const bodies = {
+          good: JSON.stringify({ healing_message: 'Be still, the night is kind.' }),
+          empty: JSON.stringify({ healing_message: '' }),
+          blank: JSON.stringify({ healing_message: '   ' }),
+          missing: JSON.stringify({ app: 'ghost' }),
+          number: JSON.stringify({ healing_message: 7 }),
+          invalid: 'not json',
+          null: 'null',
+        };
+        const fetchFn = (url, init) => {
+          const headers = init.headers || {};
+          if (url !== '/ghost?demo=true' || init.method !== 'POST' || 'X-App-Id' in headers || JSON.parse(init.body).query !== 'help me') shapeOk = false;
+          if (kind === 'throw') return Promise.reject(new TypeError('network down'));
+          if (kind === 'hang') return new Promise(() => {});
+          return Promise.resolve(new Response(bodies[kind], { status, headers: { 'Content-Type': 'application/json' } }));
+        };
+        const result = await app.requestCounsel('help me', { fetchFn, timeoutMs: 15 });
+        const expectApi = status >= 200 && status < 300 && kind === 'good';
+        const ok = expectApi
+          ? result.mock === false && result.lines[0] === 'Be still, the night is kind.' && result.lines[1] === app.CHANT
+          : result.mock === true && app.MOCK_REPLIES.includes(result.text);
+        if (!ok) bad = `status=${status} body=${kind} gave ${JSON.stringify(result)}`;
+      }
+      check('Property 7: counselling always yields a reply, the API one only on a good 2xx', !bad, bad);
+      check('Counselling requests are POST /ghost?demo=true with {query} and no X-App-Id', shapeOk && app.COUNSEL_URL === '/ghost?demo=true');
+      {
+        const verse = await app.requestCounsel('duty', {
+          fetchFn: () => Promise.resolve(new Response(JSON.stringify({ healing_message: 'Act, and let go.', chapter: 2, verse: 47 }), { status: 200 })),
+        });
+        const noVerse = await app.requestCounsel('duty', { fetchFn: () => Promise.resolve(new Response('{}', { status: 404 })) });
+        check('A Ghost Brain reply carries its Gita source', verse.mock === false && verse.source === 'Bhagavad Gita 2.47');
+        check('A 404 (no verse) gives an oracle reply', noVerse.mock === true && app.MOCK_REPLIES.includes(noVerse.text));
+        check('The verse source needs a whole chapter and verse', app.verseSource({ chapter: 2 }) === '' && app.verseSource({ chapter: '2', verse: 47 }) === '' && app.verseSource(null) === '');
+      }
+      const noFetch = await app.requestCounsel('hi', { fetchFn: null });
+      check('Without fetch the client still answers with a mock reply', noFetch.mock === true);
+      {
+        const body = {
+          empathy: 'The pressure is weighing on you.', chapter: 2, verse: 47, verse_text: 'Thou hast only the right to work.',
+          meaning: 'Your effort is yours, the result is not.', application: 'Do the next piece of work, then let the result go.', safety: false,
+          healing_message: 'joined',
+        };
+        const lines = app.counselLines(body);
+        const krishna = 'In the Bhagavad Gita, chapter 2, verse 47, Lord Krishna, the Supreme Personality of Godhead and the lover of every soul, says: Thou hast only the right to work.';
+        check('An older reply is spoken as empathy, the verse in Lord Krishna\'s name, its meaning, the application, then the chant',
+          !!lines && lines.length === 5 && lines[0] === body.empathy && lines[1] === krishna
+          && lines[2] === 'In plain words: Your effort is yours, the result is not.' && lines[3] === body.application && lines[4] === app.CHANT);
+        const tagged = {
+          ...body, empathy: 'Being bullied is a heavy burden to carry. Someone has been cruel to you.',
+          conclusion: 'Lord Krishna speaks these words to you, in the middle of being bullied. Tell someone you trust.',
+          krishna_intro: app.KRISHNA_INTRO, chant: app.CHANT,
+        };
+        const three = app.counselLines(tagged);
+        check('A 3-part reply: empathy naming the pain, the verse and meaning, the conclusion tied to the pain, then the chant',
+          three.length === 5 && three[0].startsWith('Being bullied is a heavy burden') && three[1] === krishna && three[3] === tagged.conclusion && three[4] === app.CHANT);
+        check('The chant is the mentor line from the brief',
+          app.CHANT === 'Chant His name, child. The name of Lord Krishna is the purifier of the fallen and every other soul. Let His name wash away this pain.');
+        check('An older reply with only healing_message is still spoken, then the chant',
+          app.counselLines({ healing_message: 'Be still.' }).join('|') === `Be still.|${app.CHANT}`
+          && app.counselLines({ healing_message: `Be still. ${app.CHANT}` }).length === 1 && app.counselLines({}) === null);
+        const mock = await app.requestCounsel('hi', { fetchFn: null });
+        check('An offline oracle reply ends with the chant too', mock.lines.length === 2 && mock.lines[1] === app.CHANT);
+        const full = await app.requestCounsel('work', { fetchFn: () => Promise.resolve(new Response(JSON.stringify({ ...body, safety: true }), { status: 200 })) });
+        check('A tailored reply keeps its parts, source and safety flag', full.mock === false && full.lines.length === 5 && full.source === 'Bhagavad Gita 2.47' && full.safety === true);
+      }
+      {
+        let shape = null;
+        const reply = {
+          transcript: 'I feel lost', empathy: 'You feel lost.', chapter: 3, verse: 35, verse_text: 'Better thine own duty.',
+          meaning: 'Walk your own path.', application: 'Take one small step your way.', safety: false,
+        };
+        const ok = await app.counselFromSpeech('  I feel lost  ', {
+          fetchFn: (url, init) => { shape = { url, init }; return Promise.resolve(new Response(JSON.stringify(reply), { status: 200 })); },
+        });
+        const bad = await app.counselFromSpeech('I feel lost', { fetchFn: () => Promise.resolve(new Response('{}', { status: 415 })) });
+        const hang = await app.counselFromSpeech('I feel lost', { fetchFn: () => new Promise(() => {}), timeoutMs: 15 });
+        check('Recognised speech goes to /ghost/voice?demo=true as trimmed UTF-8 text, without a token',
+          shape.url === '/ghost/voice?demo=true' && shape.init.method === 'POST' && shape.init.body === 'I feel lost'
+          && shape.init.headers['Content-Type'] === 'text/plain; charset=utf-8' && !('X-App-Id' in shape.init.headers));
+        check('The voice route\'s tailored consolation is spoken, with the transcript and verse source',
+          ok.mock === false && ok.lines.length === 5 && ok.lines[0] === 'You feel lost.' && ok.transcript === 'I feel lost' && ok.source === 'Bhagavad Gita 3.35');
+        check('Voice-route failures and timeouts give an oracle reply and never throw',
+          bad.mock === true && app.MOCK_REPLIES.includes(bad.text) && hang.mock === true && hang.transcript === 'I feel lost');
+        const Fake = function () {};
+        check('The mic uses SpeechRecognition, or webkitSpeechRecognition, or nothing',
+          app.speechRecognitionCtor({ SpeechRecognition: Fake }) === Fake && app.speechRecognitionCtor({ webkitSpeechRecognition: Fake }) === Fake && app.speechRecognitionCtor({}) === null);
+        check('Every recognition failure has a gentle message that offers typing',
+          ['no-speech', 'not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'unsupported'].every((k) => /type instead/.test(app.LISTEN_ERRORS[k])));
+      }
+    }
+
+    counselProperty().then(pageChecks).catch((e) => check('Counselling checks ran', false, String(e))).finally(() => {
+      const failed = results.filter((r) => !r.ok).length;
+      const summary = failed === 0 ? `SELFTEST PASS ${results.length}/${results.length}` : `SELFTEST FAIL ${failed} of ${results.length} failed`;
+      document.getElementById('summary').textContent = summary;
+      document.title = summary;
+      document.body.dataset.status = failed === 0 ? 'pass' : 'fail';
+    });
+  </script>
+</body>
+</html>
