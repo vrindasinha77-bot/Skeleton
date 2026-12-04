@@ -1,0 +1,1868 @@
+/* Phantom Peace - Phase 1 styles.
+   Every colour comes from the palette tokens below or is derived from them. */
+
+/* ---------- Palette tokens ---------- */
+:root {
+  --obsidian: #07060d;
+  --twilight: #2b1a47;
+  --crimson-moon: #b3122e;
+  --amber-candle: #f2a93b;
+  --mist: #d9dff0;
+
+  --text: #ece7f5;
+  --text-muted: #c4bdd8;
+  --silhouette: #05030a;
+  --glass: rgba(14, 10, 26, 0.6);
+  --glass-solid: rgba(14, 10, 26, 0.95);
+  --glass-edge: rgba(217, 223, 240, 0.16);
+
+  /* Theme slots (the default before a theme is chosen is a quiet twilight). */
+  --bg-1: #1a1030;
+  --bg-2: #0c0818;
+  --bg-3: var(--obsidian);
+  --accent: var(--amber-candle);
+  --accent-text: var(--accent); /* labels; must reach 4.5:1 on the glass */
+  --accent-soft: rgba(242, 169, 59, 0.35);
+  --glow: rgba(242, 169, 59, 0.55);
+  --moon: var(--crimson-moon);
+  --moon-glow: rgba(179, 18, 46, 0.55);
+  --mist-tint: rgba(217, 223, 240, 0.22);
+  --ground: #2a1608;
+
+  --font-story: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-title: "Cinzel", "Trajan Pro", "Times New Roman", Georgia, serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --fade-ms: 600ms;
+  --radius: 18px;
+}
+
+/* ---------- Themes ---------- */
+body.theme-crimson-moon {
+  --bg-1: #3a0a14; --bg-2: #14050b; --bg-3: var(--obsidian);
+  --accent: var(--crimson-moon); --accent-text: #ff8a9a; --accent-soft: rgba(179, 18, 46, 0.4); --glow: rgba(255, 70, 90, 0.5);
+  --moon: var(--crimson-moon); --moon-glow: rgba(179, 18, 46, 0.65);
+  --mist-tint: rgba(230, 190, 200, 0.18); --ground: #2b0f0c;
+}
+body.theme-twilight-mist {
+  --bg-1: #4a3172; --bg-2: var(--twilight); --bg-3: #0d0a1c;
+  --accent: #c9b8f0; --accent-soft: rgba(201, 184, 240, 0.35); --glow: rgba(201, 184, 240, 0.55);
+  --moon: #d98a9e; --moon-glow: rgba(217, 138, 158, 0.5);
+  --mist-tint: rgba(217, 223, 240, 0.32); --ground: #221733;
+}
+body.theme-candlelit-crypt {
+  --bg-1: #3d2410; --bg-2: #170d06; --bg-3: var(--obsidian);
+  --accent: var(--amber-candle); --accent-soft: rgba(242, 169, 59, 0.4); --glow: rgba(242, 169, 59, 0.6);
+  --moon: #d9552b; --moon-glow: rgba(242, 120, 59, 0.5);
+  --mist-tint: rgba(242, 200, 150, 0.16); --ground: #2a1608;
+}
+body.theme-obsidian-forest {
+  --bg-1: #12261c; --bg-2: #07120c; --bg-3: var(--obsidian);
+  --accent: #8fbf8a; --accent-soft: rgba(143, 191, 138, 0.35); --glow: rgba(143, 191, 138, 0.5);
+  --moon: var(--crimson-moon); --moon-glow: rgba(179, 18, 46, 0.55);
+  --mist-tint: rgba(190, 230, 200, 0.18); --ground: #15120a;
+}
+body.theme-frostbitten-graveyard {
+  --bg-1: #1d3146; --bg-2: #0c1622; --bg-3: #05080d;
+  --accent: #a9d4f5; --accent-soft: rgba(169, 212, 245, 0.35); --glow: rgba(169, 212, 245, 0.55);
+  --moon: #e8eef8; --moon-glow: rgba(200, 225, 255, 0.5);
+  --mist-tint: rgba(220, 235, 255, 0.35); --ground: #1a222c;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  color: var(--text);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+  background:
+    radial-gradient(120% 70% at 50% -10%, var(--bg-1) 0%, transparent 70%),
+    linear-gradient(180deg, var(--bg-2) 0%, var(--bg-3) 100%);
+  background-attachment: fixed;
+  background-color: var(--bg-3);
+  transition: background-color 400ms ease;
+}
+/* Slow drifting mist over every scene. */
+.veil {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(60% 30% at 20% 85%, var(--mist-tint), transparent 70%),
+    radial-gradient(50% 25% at 80% 90%, var(--mist-tint), transparent 70%);
+  animation: veil-drift 40s ease-in-out infinite alternate;
+}
+@keyframes veil-drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+
+h1, h2, h3 { font-family: var(--font-title); font-weight: 600; letter-spacing: 0.04em; margin: 0; }
+p { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--amber-candle); outline-offset: 3px; border-radius: 6px; }
+.scene-title:focus-visible, .complete-title:focus-visible { outline-offset: 6px; }
+
+/* ---------- Audio toggle ---------- */
+.audio-toggle {
+  position: fixed; top: 14px; right: 14px; z-index: 50;
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 44px; min-width: 44px; padding: 8px 14px;
+  border-radius: 999px; border: 1px solid var(--glass-edge);
+  background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: var(--text); font-family: var(--font-ui); font-size: 0.9rem; cursor: pointer;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.audio-toggle:hover { border-color: var(--accent-soft); }
+.audio-icon { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+.audio-icon i { display: block; width: 4px; height: 6px; border-radius: 2px; background: var(--text-muted); }
+.audio-toggle[aria-pressed="true"] .audio-icon i { background: var(--accent); animation: eq 1.4s ease-in-out infinite; }
+.audio-toggle[aria-pressed="true"] .audio-icon i:nth-child(2) { animation-delay: 0.3s; }
+.audio-toggle[aria-pressed="true"] .audio-icon i:nth-child(3) { animation-delay: 0.6s; }
+@keyframes eq { 0%, 100% { height: 6px; } 50% { height: 18px; } }
+.audio-text { display: inline-flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.audio-note { font-size: 0.72rem; color: var(--text-muted); }
+
+/* ---------- Scenes and fades ---------- */
+#stage { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; }
+.scene { opacity: 0; transition: opacity var(--fade-ms) ease; }
+.scene.is-visible { opacity: 1; }
+.scene[hidden] { display: none; }
+
+/* ---------- Glass and dialogue ---------- */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .audio-toggle { background: var(--glass-solid); }
+}
+.dialogue { padding: 18px 20px 14px; max-height: 58vh; max-height: 58dvh; overflow-y: auto; }
+.dialogue-speaker {
+  font-family: var(--font-title); font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent-text); margin-bottom: 6px; min-height: 1.2em;
+}
+.dialogue-text {
+  font-family: var(--font-story); font-size: clamp(1.2rem, 1rem + 0.9vw, 1.5rem); line-height: 1.45;
+  color: var(--text);
+}
+.dialogue[data-speaker="ghost"] .dialogue-text,
+.dialogue[data-speaker="mentor"] .dialogue-text,
+.dialogue[data-speaker="witch"] .dialogue-text { text-shadow: 0 0 14px var(--glow), 0 0 2px rgba(255, 255, 255, 0.3); }
+.dialogue[data-speaker="narrator"] .dialogue-text { font-style: italic; color: var(--text-muted); }
+.dialogue-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.dialogue-wait { margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+
+/* ---------- Buttons and fields ---------- */
+.button {
+  min-height: 44px; min-width: 44px; padding: 10px 20px;
+  border-radius: 999px; border: 1px solid var(--glass-edge);
+  background: rgba(255, 255, 255, 0.06); color: var(--text);
+  font-family: var(--font-ui); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); border-color: var(--accent-soft); }
+.button.primary {
+  background: linear-gradient(180deg, rgba(242, 169, 59, 0.28), rgba(179, 18, 46, 0.32));
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 22px var(--accent-soft);
+}
+.button.primary:hover:not(:disabled) { box-shadow: 0 0 30px var(--glow); }
+.button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+.actions-start { justify-content: flex-start; margin-top: 10px; }
+
+.field { margin: 22px 0 8px; }
+.field-label { display: block; font-family: var(--font-title); font-size: 0.95rem; letter-spacing: 0.06em; margin-bottom: 8px; }
+.text-input {
+  width: 100%; min-height: 48px; padding: 10px 14px;
+  border-radius: 12px; border: 1px solid var(--glass-edge);
+  background: rgba(5, 3, 10, 0.55); color: var(--text); font-family: var(--font-ui); font-size: 1rem;
+}
+.text-input:focus-visible { outline: 3px solid var(--amber-candle); outline-offset: 2px; }
+.text-input[aria-invalid="true"] { border-color: #ff7b8a; }
+.hint { margin-top: 6px; font-size: 0.85rem; color: var(--text-muted); }
+.field-error { margin-top: 4px; min-height: 1.3em; font-size: 0.9rem; color: #ffb3bd; }
+
+/* ---------- Step 1 ---------- */
+.scene-choose { display: flex; justify-content: center; padding: 76px 16px 48px; }
+.choose-panel { width: min(980px, 100%); padding: clamp(20px, 4vw, 40px); }
+.eyebrow { font-family: var(--font-title); font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent-text); }
+.scene-title {
+  margin-top: 6px; font-size: clamp(1.7rem, 1.2rem + 2.6vw, 3rem); line-height: 1.15;
+  text-shadow: 0 0 18px var(--glow), 0 0 40px var(--accent-soft);
+}
+.lede { margin-top: 10px; font-family: var(--font-story); font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem); color: var(--text-muted); }
+.group-title { margin-top: 26px; font-size: 1.05rem; letter-spacing: 0.08em; text-shadow: 0 0 12px var(--accent-soft); }
+
+.theme-grid, .avatar-grid { display: grid; gap: 12px; margin-top: 12px; }
+.theme-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.avatar-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.choice {
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  min-height: 44px; padding: 10px; border-radius: 14px; cursor: pointer; text-align: center;
+  border: 1px solid var(--glass-edge); background: rgba(5, 3, 10, 0.45); color: var(--text);
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+.choice:hover { border-color: var(--accent-soft); transform: translateY(-2px); }
+.choice[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px var(--accent-soft); }
+.choice-name { font-family: var(--font-title); font-size: 0.92rem; letter-spacing: 0.04em; }
+.choice[aria-checked="true"] .choice-name { text-shadow: 0 0 10px var(--glow); }
+
+.swatch { position: relative; display: block; height: 74px; border-radius: 10px; overflow: hidden; }
+.swatch i { position: absolute; top: 12px; right: 16px; width: 22px; height: 22px; border-radius: 50%; }
+.swatch::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: var(--silhouette); clip-path: polygon(0 100%, 0 60%, 12% 40%, 18% 60%, 30% 20%, 36% 55%, 52% 35%, 60% 60%, 72% 25%, 80% 55%, 90% 40%, 100% 60%, 100% 100%); }
+.swatch-crimson-moon { background: linear-gradient(180deg, #3a0a14, var(--obsidian)); }
+.swatch-crimson-moon i { background: var(--crimson-moon); box-shadow: 0 0 16px var(--crimson-moon); }
+.swatch-twilight-mist { background: linear-gradient(180deg, #4a3172, var(--twilight)); }
+.swatch-twilight-mist i { background: #d98a9e; box-shadow: 0 0 16px #d98a9e; }
+.swatch-candlelit-crypt { background: linear-gradient(180deg, #3d2410, #170d06); }
+.swatch-candlelit-crypt i { background: var(--amber-candle); box-shadow: 0 0 16px var(--amber-candle); }
+.swatch-obsidian-forest { background: linear-gradient(180deg, #12261c, var(--obsidian)); }
+.swatch-obsidian-forest i { background: var(--crimson-moon); box-shadow: 0 0 16px var(--crimson-moon); }
+.swatch-frostbitten-graveyard { background: linear-gradient(180deg, #1d3146, #05080d); }
+.swatch-frostbitten-graveyard i { background: #e8eef8; box-shadow: 0 0 16px #c8e1ff; }
+
+/* Avatars: CSS portraits until a real image loads (then .has-image hides them). */
+.avatar-art {
+  position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, var(--accent-soft), transparent 60%), linear-gradient(180deg, #1b1230, #07050d);
+  background-size: cover; background-position: center;
+}
+.avatar-art i { position: absolute; display: block; }
+.avatar-art.has-image i { display: none; }
+.a-body { left: 18%; right: 18%; bottom: -12%; height: 42%; border-radius: 50% 50% 0 0; background: #1a1424; }
+.a-head { left: 34%; width: 32%; top: 30%; aspect-ratio: 1 / 1; border-radius: 50%; background: #e9dccf; box-shadow: 0 0 18px rgba(255, 240, 220, 0.25); }
+.a-head::before, .a-head::after { content: ""; position: absolute; top: 46%; width: 10%; height: 12%; border-radius: 50%; background: #1a1424; }
+.a-head::before { left: 28%; }
+.a-head::after { right: 28%; }
+/* Cute Girl: small face, big black witch hat, black frock. */
+.art-girl .a-head { left: 37%; width: 26%; top: 40%; }
+.art-girl .a-body { left: 28%; right: 28%; height: 34%; background: #0b0910; }
+.art-girl .a-extra { left: 24%; right: 24%; top: 8%; height: 40%; background: #0b0910; clip-path: polygon(48% 0, 58% 2%, 70% 70%, 100% 78%, 100% 90%, 0 90%, 0 78%, 30% 70%); box-shadow: none; }
+/* Spooky Woman: long dark hair behind a pale face, crimson accents. */
+.art-woman .a-head { background: #f1ece8; }
+.art-woman .a-extra { left: 26%; right: 26%; top: 24%; height: 62%; border-radius: 45% 45% 20% 20%; background: #0d0a12; }
+.art-woman .a-body { background: #3a0a14; }
+/* Old Uncle: bald head, round glasses, brown coat. */
+.art-uncle .a-head { background: #e0c7ae; }
+.art-uncle .a-extra { left: 34%; width: 32%; top: 42%; height: 9%; border-top: 3px solid #2b1d12; background: radial-gradient(circle at 30% 60%, transparent 34%, #2b1d12 36%, #2b1d12 44%, transparent 46%), radial-gradient(circle at 70% 60%, transparent 34%, #2b1d12 36%, #2b1d12 44%, transparent 46%); }
+.art-uncle .a-body { background: #3a2a1c; }
+/* Old Aunt: grey bun on top, purple shawl. */
+.art-aunt .a-head { background: #e6d0bd; }
+.art-aunt .a-extra { left: 42%; width: 16%; top: 21%; aspect-ratio: 1 / 1; border-radius: 50%; background: #9b97a3; box-shadow: 0 6px 0 4px #9b97a3; }
+.art-aunt .a-body { background: linear-gradient(180deg, var(--twilight), #1a1030); }
+/* ---------- Step 2: The Pathway ---------- */
+.scene-path { position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
+.scene-path.is-paused * { animation-play-state: paused !important; }
+.pathway { position: absolute; inset: 0; overflow: hidden; }
+
+/* Each layer is a strip of two identical tiles that drifts left by one tile and
+   loops. Nearer layers have shorter durations, so they move faster. */
+.layer { position: absolute; left: 0; right: 0; pointer-events: none; }
+.strip { display: flex; width: 200%; height: 100%; animation: drift var(--speed) linear infinite; will-change: transform; }
+.tile { position: relative; flex: 0 0 50%; height: 100%; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+
+@keyframes moon-breathe { from { opacity: 0.86; } to { opacity: 1; } }
+
+
+.sky-flyers { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.flight { position: absolute; left: 0; display: block; }
+
+
+.flight-witch { top: 12%; animation: fly-right 30s linear infinite; animation-delay: -9s; }
+/* The glow sits on the wrapper so it follows the clipped ghost shape. */
+
+
+@keyframes fly-right { from { transform: translateX(-20vw); } to { transform: translateX(115vw); } }
+@keyframes fly-left { from { transform: translateX(110vw); } to { transform: translateX(-25vw); } }
+
+
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(0.45); } }
+@keyframes float-wave { from { transform: translateY(-10px); } to { transform: translateY(10px); } }
+
+.witch { position: relative; display: block; width: 120px; height: 70px; animation: float-wave 3s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px var(--moon-glow)); }
+.witch i { position: absolute; display: block; background: var(--silhouette); }
+
+
+.layer-props { bottom: 7%; height: 22%; z-index: 5; --speed: 60s; }
+.pumpkin {
+  position: absolute; bottom: 4%; width: clamp(48px, 7vw, 78px); aspect-ratio: 1.25 / 1;
+  border-radius: 48% 48% 44% 44%;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 22%),
+    radial-gradient(ellipse at 50% 40%, #ffb347, #e0700f 58%, #6a2a04);
+  animation: pumpkin-glow 3.5s ease-in-out infinite alternate;
+}
+.pumpkin::before { content: ""; position: absolute; top: -12%; left: 46%; width: 10%; height: 18%; background: #3a2a12; border-radius: 3px; transform: rotate(8deg); }
+.pumpkin i { position: absolute; display: block; background: #ffd27a; }
+.pumpkin .eye { top: 28%; width: 20%; height: 22%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pumpkin .eye.l { left: 22%; }
+.pumpkin .eye.r { right: 22%; }
+.pumpkin .mouth { left: 20%; right: 20%; top: 60%; height: 20%; clip-path: polygon(0 0, 14% 60%, 28% 0, 42% 60%, 56% 0, 70% 60%, 84% 0, 100% 0, 86% 100%, 14% 100%); }
+@keyframes pumpkin-glow { from { box-shadow: 0 0 18px rgba(242, 140, 40, 0.35); } to { box-shadow: 0 0 32px rgba(242, 140, 40, 0.6); } }
+
+
+.cat { position: absolute; bottom: 4%; width: clamp(34px, 5vw, 52px); aspect-ratio: 0.72 / 1; }
+
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.c-1 { left: 18%; }
+.c-2 { left: 64%; }
+
+.board { position: absolute; bottom: 4%; width: clamp(92px, 13vw, 140px); height: 78%; }
+.board::after { content: ""; position: absolute; left: 46%; width: 8%; bottom: 0; height: 58%; background: #1a0f08; }
+.board-text {
+  position: absolute; top: 0; left: 0; right: 0; height: 48%; z-index: 1;
+  display: flex; align-items: center; justify-content: center; padding: 4px 6px; text-align: center;
+  background: linear-gradient(180deg, #2a1a10, #120a05); border: 1px solid rgba(0, 0, 0, 0.6); border-radius: 3px;
+  font-family: var(--font-title); font-weight: 700; font-size: clamp(0.55rem, 0.42rem + 0.42vw, 0.8rem);
+  line-height: 1.1; letter-spacing: 0.1em; text-transform: uppercase;
+  color: #e0566a; text-shadow: 0 0 6px rgba(179, 18, 46, 0.8), 0 1px 0 #000;
+  transform: rotate(-4deg);
+}
+.b-1 { left: 28%; }
+.b-2 { left: 52%; }
+.b-2 .board-text { transform: rotate(3deg); }
+.b-3 { right: 2%; }
+.b-3 .board-text { transform: rotate(-7deg); }
+
+
+.s-1 { animation: fly-right 38s linear infinite; animation-delay: -10s; }
+.s-2 { animation: fly-left 46s linear infinite; animation-delay: -30s; height: clamp(100px, 18vh, 170px); }
+
+
+.leaves { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.leaf {
+  position: absolute; top: -6%; width: 14px; height: 9px; border-radius: 0 70% 0 70%;
+  background: #c4501a; opacity: 0.85;
+  animation: leaf-fall var(--dur, 12s) linear infinite; animation-delay: var(--delay, 0s);
+}
+@keyframes leaf-fall {
+  0% { transform: translate(0, -10vh) rotate(0deg); }
+  25% { transform: translate(22px, 25vh) rotate(90deg); }
+  50% { transform: translate(-16px, 52vh) rotate(180deg); }
+  75% { transform: translate(26px, 78vh) rotate(270deg); }
+  100% { transform: translate(0, 112vh) rotate(360deg); }
+}
+.l-1 { left: 5%; --dur: 11s; --delay: -2s; }
+.l-2 { left: 14%; --dur: 14s; --delay: -9s; background: #8b2e12; }
+.l-3 { left: 25%; --dur: 12s; --delay: -5s; background: #d98a2b; }
+.l-4 { left: 36%; --dur: 15s; --delay: -12s; }
+.l-5 { left: 47%; --dur: 10s; --delay: -1s; background: #6b3a14; }
+.l-6 { left: 58%; --dur: 13s; --delay: -7s; background: #d98a2b; }
+.l-7 { left: 67%; --dur: 16s; --delay: -14s; }
+.l-8 { left: 76%; --dur: 11s; --delay: -4s; background: #8b2e12; }
+.l-9 { left: 86%; --dur: 14s; --delay: -10s; }
+.l-10 { left: 94%; --dur: 12s; --delay: -6s; background: #d98a2b; }
+
+.layer-mist { bottom: 0; height: 55%; z-index: 8; --speed: 25s; }
+.layer-mist .tile {
+  background:
+    radial-gradient(40% 30% at 20% 80%, var(--mist-tint), transparent 70%),
+    radial-gradient(35% 25% at 70% 70%, var(--mist-tint), transparent 70%),
+    radial-gradient(30% 20% at 50% 95%, var(--mist-tint), transparent 70%);
+}
+/* Cold, freezing air: frosted edges. */
+.frost {
+  position: absolute; inset: 0; z-index: 9; pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, rgba(220, 235, 255, 0.16), transparent 24%),
+    radial-gradient(circle at 100% 0, rgba(220, 235, 255, 0.14), transparent 22%),
+    linear-gradient(180deg, rgba(210, 230, 255, 0.06), transparent 20%);
+  box-shadow: inset 0 0 120px 30px rgba(200, 225, 255, 0.14);
+}
+
+.path-ui {
+  position: absolute; left: 0; right: 0; bottom: max(16px, 3vh); z-index: 10;
+  display: flex; justify-content: center; padding: 0 12px; pointer-events: none;
+}
+.path-ui-inner { width: min(760px, 100%); display: flex; flex-direction: column; pointer-events: auto; }
+
+/* The little white ghost. */
+.ghost-guide {
+  position: relative; align-self: flex-start; margin: 0 0 6px 8%;
+  width: clamp(70px, 11vw, 112px); aspect-ratio: 0.84 / 1;
+  filter: drop-shadow(0 0 18px rgba(230, 240, 255, 0.6));
+  animation: ghost-bob 3.6s ease-in-out infinite alternate;
+}
+@keyframes ghost-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-14px) rotate(2deg); } }
+.ghost-body {
+  position: absolute; inset: 0 0 12% 0;
+  background: radial-gradient(circle at 40% 30%, #ffffff, #e6ecf7 60%, #c9d3e6);
+  border-radius: 50% 50% 18% 18% / 46% 46% 18% 18%;
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 88% 100%, 75% 86%, 62% 100%, 50% 86%, 38% 100%, 25% 86%, 12% 100%, 0 86%);
+}
+.ghost-body i { position: absolute; display: block; }
+.ghost-eye { top: 34%; width: 14%; height: 18%; border-radius: 50%; background: #141020; }
+.ghost-eye::after { content: ""; position: absolute; top: 18%; left: 22%; width: 34%; height: 30%; border-radius: 50%; background: #fff; }
+.ghost-eye.l { left: 28%; }
+.ghost-eye.r { right: 28%; }
+.ghost-blush { top: 53%; width: 15%; height: 7%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 150, 170, 0.7), transparent 70%); }
+.ghost-blush.l { left: 15%; }
+.ghost-blush.r { right: 15%; }
+.ghost-mouth { top: 53%; left: 44%; width: 12%; height: 7%; border-bottom: 2px solid #141020; border-radius: 0 0 50% 50%; }
+.ghost-shadow {
+  position: absolute; left: 25%; right: 25%; bottom: 0; height: 7%;
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.5), transparent 70%);
+}
+
+/* ---------- Placeholders, counselling, finale, complete ---------- */
+.scene-placeholder { display: flex; justify-content: center; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 76px 16px 40px; }
+.placeholder-panel { width: min(760px, 100%); padding: clamp(20px, 4vw, 36px); text-align: center; }
+.placeholder-panel .actions { justify-content: center; }
+.placeholder-note { margin-top: 14px; font-family: var(--font-story); font-size: clamp(1.1rem, 1rem + 0.5vw, 1.3rem); color: var(--text-muted); }
+.placeholder-path { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); font-family: ui-monospace, Consolas, "Courier New", monospace; }
+.placeholder-art {
+  position: relative; margin: 20px auto 0; width: min(420px, 100%); aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, var(--accent-soft), transparent 60%), linear-gradient(180deg, #1b1230, #07050d);
+  background-size: cover; background-position: center;
+}
+.placeholder-art i { position: absolute; display: block; }
+.placeholder-art.has-image i { display: none; }
+
+
+.art-candle .candle { left: 44%; width: 12%; bottom: 14%; height: 40%; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #e8dcc4, #b9a888); }
+.art-candle .flame {
+  left: 46.5%; width: 7%; bottom: 54%; height: 16%; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(ellipse at 50% 70%, #fff3c4, var(--amber-candle) 55%, #d9552b);
+  box-shadow: 0 0 30px 10px rgba(242, 169, 59, 0.55);
+  transform-origin: 50% 100%; animation: flame-sway 2.4s ease-in-out infinite alternate;
+}
+@keyframes flame-sway { from { transform: rotate(-4deg) scaleY(0.95); } to { transform: rotate(4deg) scaleY(1.05); } }
+
+.art-witch { background: radial-gradient(circle at 50% 42%, var(--moon-glow), transparent 55%), linear-gradient(180deg, #1b1230, #07050d); }
+
+
+.finale-dialogue, .counsel-reply { margin-top: 18px; text-align: left; }
+.counsel { margin-top: 20px; text-align: left; }
+.counsel-input { min-height: 96px; resize: vertical; }
+.offline-marker { margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.dialogue-text.is-pending { opacity: 0.7; font-style: italic; }
+
+.scene-complete { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px; }
+.complete-title {
+  max-width: 18ch; text-align: center; font-size: clamp(1.8rem, 1rem + 4vw, 4rem); line-height: 1.2; letter-spacing: 0.08em;
+  color: var(--amber-candle); text-shadow: 0 0 24px rgba(242, 169, 59, 0.7), 0 0 60px rgba(179, 18, 46, 0.5);
+}
+.noscript { position: relative; z-index: 2; padding: 2rem; text-align: center; font-family: var(--font-story); font-size: 1.3rem; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 600px) {
+  .scene-choose { padding-top: 72px; }
+  .theme-grid, .avatar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dialogue { padding: 14px 14px 12px; }
+  .ghost-guide { margin-left: 4%; }
+  .audio-toggle { top: 10px; right: 10px; padding: 6px 12px; }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --fade-ms: 80ms; }
+  .veil, .strip, .ghost-guide, .flame, .pumpkin, .audio-toggle[aria-pressed="true"] .audio-icon i { animation: none !important; }
+  .sky-flyers, .leaves { display: none; }
+  .choice:hover { transform: none; }
+  .choice, .button { transition: none; }
+}
+/* ================= Phase 1b: interactive, cinematic scenes ================= */
+
+/* Typewriter caret and character glow */
+.dialogue-text.is-typing::after {
+  content: ""; display: inline-block; width: 0.45em; height: 1em; margin-left: 3px; vertical-align: -0.12em;
+  border-radius: 2px; background: var(--glow); animation: caret 1s steps(2, start) infinite;
+}
+@keyframes caret { to { visibility: hidden; } }
+.dialogue:not([data-speaker="narrator"]) .dialogue-text { text-shadow: 0 0 14px var(--glow), 0 0 2px rgba(255, 255, 255, 0.3); }
+.dialogue[data-speaker="witch"] { border-color: rgba(179, 18, 46, 0.5); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 44px rgba(179, 18, 46, 0.28); }
+
+/* ---------- The player (the avatar chosen in Step 1) ---------- */
+#player-home { display: none; }
+.player {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center;
+  width: clamp(64px, 9vw, 1000px);
+  animation: player-walk 2.8s ease-in-out infinite alternate;
+  transition: translate 0.75s ease-in, opacity 0.75s ease-in;
+}
+.player[hidden] { display: none; }
+@keyframes player-walk { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-6px) rotate(1.5deg); } }
+.player-art { width: 100%; filter: drop-shadow(0 0 14px var(--accent-soft)); }
+.player .avatar-art:not(.has-image) { background: transparent; }
+.player .avatar-art.has-image { border-radius: 50%; border: 2px solid var(--accent-soft); }
+.player-gifts {
+  min-height: 1.3em; margin-top: 2px; font-size: clamp(0.9rem, 0.7rem + 0.6vw, 1.2rem); letter-spacing: 2px;
+  filter: drop-shadow(0 0 6px var(--glow)); transition: opacity 2.4s ease, translate 2.4s ease;
+}
+.player.gifts-gone .player-gifts { opacity: 0; translate: 0 -40px; }
+.player.is-running { translate: -75vw 0; opacity: 0; }
+.avatar-art .a-body { z-index: 1; }
+.avatar-art .a-head { z-index: 2; }
+.avatar-art .a-extra { z-index: 3; }
+.art-woman .a-body { z-index: 0; }
+.art-woman .a-extra { z-index: 1; }
+
+.companions { display: flex; align-items: flex-end; gap: clamp(8px, 2vw, 22px); margin: 0 0 6px 6%; }
+.companions .ghost-guide { margin: 0; }
+.mini-ghost { width: clamp(56px, 8vw, 90px); }
+
+/* ---------- Cinematic scene frame ---------- */
+.scene-cine { position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
+.cine-backdrop { position: absolute; inset: 0; overflow: hidden; }
+/* Ken Burns: a slow zoom and pan, so even still art feels like a moving camera. */
+.kb { position: absolute; inset: -6%; transform-origin: 62% 38%; animation: ken-burns 36s ease-in-out infinite alternate; }
+@keyframes ken-burns { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.14) translate3d(-2.5%, -1.5%, 0); } }
+.placeholder-art { animation: ken-burns 30s ease-in-out infinite alternate; }
+.cine-stage { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.scene-cine .path-ui { z-index: 10; }
+.actor { position: absolute; opacity: 0; transition: opacity 1.4s ease, translate 2.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.chapter {
+  position: absolute; top: 18px; left: 18px; z-index: 12; max-width: calc(100% - 190px);
+  font-size: clamp(0.8rem, 0.65rem + 0.6vw, 1.1rem); letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--accent-text); text-shadow: 0 0 14px var(--glow); animation: chapter-in 3.5s ease both;
+}
+@keyframes chapter-in { from { opacity: 0; letter-spacing: 0.5em; } 35% { opacity: 1; } to { opacity: 0.8; letter-spacing: 0.22em; } }
+
+
+/* ---------- Step 3: the pumpkin carriage ---------- */
+.carriage { left: 6%; bottom: 22%; width: min(380px, 50vw); aspect-ratio: 16 / 10; background-size: cover; background-position: center; translate: -90vw 0; }
+.carriage.has-image { border-radius: 16px; box-shadow: 0 0 40px rgba(242, 140, 40, 0.45); }
+.carriage i { position: absolute; display: block; }
+/* A photo replaces only the drawn pumpkin; the driver and her seat stay CSS-drawn. */
+.carriage.has-image > i { display: none; }
+
+/* The driver's seat sits on a bracket at the front (right) of the pumpkin. */
+
+
+/* The little girl in the black witch hat, seated: legs hang over the seat. */
+.girl {
+  position: absolute; left: 73%; top: -8%; width: 17%; height: 56%; z-index: 3;
+  transform-origin: 50% 100%;
+  transition: opacity 2.6s ease, translate 3s ease-in;
+  animation: breathe 3.2s ease-in-out infinite alternate;
+}
+.girl span { position: absolute; display: block; }
+
+
+/* The traveller and the little ghost stand beside the carriage. */
+.carriage-party {
+  position: absolute; left: calc(8% + min(380px, 50vw)); bottom: 22%; z-index: 5;
+  display: flex; align-items: flex-end; gap: clamp(6px, 1.4vw, 16px);
+  opacity: 0; transition: opacity 1.4s ease 1.8s;
+}
+.carriage-party .ghost-guide { margin: 0; align-self: auto; }
+.cue-carriage-arrive .carriage-party { opacity: 1; }
+.chocolate {
+  position: absolute; left: 62%; top: 46%; z-index: 3; width: 88%; aspect-ratio: 1.4; border-radius: 16px;
+  background: linear-gradient(135deg, #ffe29a, #d19a2b 50%, #8a5a12); box-shadow: 0 0 16px rgba(255, 210, 120, 0.85);
+  opacity: 0; transition: opacity 0.8s ease, translate 1.2s ease;
+}
+.cue-chocolate .chocolate { opacity: 1; }
+.cue-took-chocolate .chocolate { opacity: 0; translate: -140px 90px; }
+.cue-carriage-arrive .carriage { opacity: 1; translate: 0 0; }
+.cue-drive .carriage { animation: rumble 0.45s ease-in-out infinite alternate; }
+
+.cue-castle .carriage { animation: none; }
+@keyframes rumble { from { transform: translateY(0) rotate(-0.6deg); } to { transform: translateY(-4px) rotate(0.6deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+
+.owl-gate { right: 30%; bottom: 48%; }
+.cue-castle .owl-gate { opacity: 1; }
+.witch-gate { right: 10%; bottom: 20%; }
+.cue-witch-appear .witch-gate { opacity: 1; }
+.cue-witch-fly .witch-gate { opacity: 0; translate: 0 -40vh; transition: opacity 1.6s ease, translate 2s ease-in; }
+.sky-witch { top: 14%; left: 0; }
+.cue-witch-fly .sky-witch { opacity: 1; animation: fly-right 7s linear forwards; }
+.cue-companions-leave .mini-ghost { opacity: 0; translate: 10vw -60vh; transition: opacity 3s ease, translate 3.5s ease-in; }
+.cue-companions-leave .girl { opacity: 0; translate: 0 -40vh; }
+
+/* Owl */
+.owl {
+  width: clamp(52px, 7vw, 84px); aspect-ratio: 0.8; border-radius: 48% 48% 44% 44%;
+  background: radial-gradient(ellipse at 50% 74%, #c9a27a 0 22%, transparent 24%), radial-gradient(ellipse at 50% 60%, #6b4a2e, #3a2616 72%);
+  filter: drop-shadow(0 0 10px rgba(242, 169, 59, 0.35));
+}
+.owl::before, .owl::after { content: ""; position: absolute; top: -10%; width: 26%; height: 26%; background: #3a2616; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+.owl::before { left: 8%; }
+.owl::after { right: 8%; }
+.owl-eye {
+  position: absolute; display: block; top: 22%; width: 34%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #0b0910 0 28%, #f2a93b 31% 68%, #8a5a12 70%);
+  box-shadow: 0 0 10px rgba(242, 169, 59, 0.6); animation: blink 7s ease-in-out infinite;
+}
+.owl-eye.l { left: 12%; }
+.owl-eye.r { right: 12%; }
+
+/* Witch (standing) with a flickering aura */
+.witch-figure { width: clamp(120px, 17vw, 220px); aspect-ratio: 0.72; }
+.witch-figure::before {
+  content: ""; position: absolute; inset: -30%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(179, 18, 46, 0.55), rgba(120, 40, 160, 0.25) 45%, transparent 70%);
+  animation: aura-flicker 2.6s ease-in-out infinite;
+}
+@keyframes aura-flicker {
+  0%, 100% { opacity: 0.55; transform: scale(1); } 18% { opacity: 0.9; } 24% { opacity: 0.6; }
+  42% { opacity: 0.85; transform: scale(1.06); } 63% { opacity: 0.62; } 72% { opacity: 0.92; } 86% { opacity: 0.7; transform: scale(0.98); }
+}
+.witch-figure i { position: absolute; display: block; background: var(--silhouette); }
+
+
+@keyframes witch-bob { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+/* ---------- Step 4: castle halls and the gift room ---------- */
+.bd-halls { background: radial-gradient(70% 50% at 50% 62%, rgba(242, 169, 59, 0.18), transparent 70%), linear-gradient(180deg, #120b08, #070405); }
+.arch { position: absolute; bottom: 0; width: 26%; height: 78%; border-radius: 50% 50% 0 0 / 30% 30% 0 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.75)); box-shadow: inset 0 0 0 10px #1a110c, inset 0 0 60px rgba(0, 0, 0, 0.9); }
+.a-1 { left: 6%; }
+.a-2 { left: 37%; height: 86%; }
+.a-3 { left: 68%; }
+.candles { position: absolute; left: 4%; right: 4%; bottom: 14%; display: flex; justify-content: space-between; }
+.candle-lit { position: relative; display: block; width: clamp(10px, 1.4vw, 18px); height: clamp(40px, 7vh, 70px); border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, #e8dcc4, #a8987a); }
+.candle-lit .flame {
+  position: absolute; display: block; left: 50%; bottom: 100%; width: 140%; height: 60%; translate: -50% 0;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(ellipse at 50% 70%, #fff3c4, var(--amber-candle) 55%, #d9552b);
+  box-shadow: 0 0 24px 8px rgba(242, 169, 59, 0.5); transform-origin: 50% 100%;
+  animation: flame-sway 2.2s ease-in-out infinite alternate, candle-flicker 3.1s ease-in-out infinite;
+}
+.art-candle .flame { animation: flame-sway 2.4s ease-in-out infinite alternate, candle-flicker 3.1s ease-in-out infinite; }
+@keyframes candle-flicker { 0%, 100% { opacity: 1; } 30% { opacity: 0.8; } 45% { opacity: 0.95; } 70% { opacity: 0.76; } }
+.lamp { position: absolute; top: 0; width: 2px; height: 22%; background: #2a1d14; transform-origin: top; }
+.lamp::after { content: ""; position: absolute; left: 50%; bottom: -18px; translate: -50% 0; width: 22px; height: 26px; border-radius: 6px 6px 10px 10px; background: radial-gradient(circle, #ffe2a0, var(--amber-candle) 60%, #6a3a0a); box-shadow: 0 0 30px 10px rgba(242, 169, 59, 0.4); }
+.lamp-1 { left: 24%; animation: lamp-sway 5s ease-in-out infinite alternate; }
+.lamp-2 { left: 78%; height: 28%; animation: lamp-sway 6s ease-in-out infinite alternate-reverse; }
+@keyframes lamp-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.gate-bars { position: absolute; inset: 0; z-index: 3; background: repeating-linear-gradient(90deg, transparent 0 7%, #0b0705 7% 8.5%); transition: opacity 2.2s ease, transform 2.6s ease; }
+.cue-phase .gate-bars { opacity: 0; transform: scale(1.6); }
+.scene-halls .candles, .scene-halls .lamp, .scene-halls .arch { opacity: 0.25; transition: opacity 2.5s ease; }
+.scene-halls.cue-halls .candles, .scene-halls.cue-halls .lamp, .scene-halls.cue-halls .arch { opacity: 1; }
+.owl-guide { left: 30%; top: 22%; opacity: 1; animation: owl-glide 5s ease-in-out infinite alternate; }
+.scene-halls.show-gifts .owl-guide { opacity: 0; }
+@keyframes owl-glide { from { transform: translate(0, 0); } to { transform: translate(6vw, -3vh); } }
+
+.gift-room { position: relative; z-index: 11; width: min(720px, calc(100% - 24px)); margin: max(70px, 12vh) auto 0; padding: clamp(18px, 4vw, 32px); text-align: center; animation: rise-in 0.8s ease both; }
+.gift-room[hidden] { display: none; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.scene-halls.show-gifts .path-ui { display: none; }
+.gift-title { font-size: clamp(1.3rem, 1rem + 1.6vw, 2rem); text-shadow: 0 0 18px var(--glow); }
+.gift-hint { margin-top: 8px; font-family: var(--font-story); font-size: 1.15rem; color: var(--text-muted); }
+.gift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.gift {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 16px 8px;
+  border-radius: 16px; border: 1px solid var(--glass-edge); background: rgba(5, 3, 10, 0.5); color: var(--text); cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.gift:hover { transform: translateY(-3px); border-color: var(--accent-soft); }
+.gift-icon { font-size: clamp(2.2rem, 1.6rem + 3vw, 3.6rem); line-height: 1; filter: drop-shadow(0 0 10px rgba(242, 169, 59, 0.35)); animation: gift-float 3s ease-in-out infinite alternate; }
+.gift:nth-child(2) .gift-icon { animation-delay: -1s; }
+.gift:nth-child(3) .gift-icon { animation-delay: -2s; }
+@keyframes gift-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+.gift-name { font-family: var(--font-title); font-size: 0.95rem; letter-spacing: 0.05em; }
+.gift[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--accent-soft); }
+.gift[aria-pressed="true"] .gift-icon { filter: drop-shadow(0 0 16px var(--glow)); }
+.gift-count { margin-top: 12px; min-height: 1.4em; font-size: 0.95rem; color: var(--text-muted); }
+.player-slot-alt { display: flex; justify-content: center; margin-top: 10px; }
+/* ---------- Step 5: the mirror ---------- */
+.bd-corridor {
+  background:
+    radial-gradient(40% 60% at 50% 45%, rgba(120, 20, 40, 0.25), transparent 70%),
+    repeating-linear-gradient(90deg, #0c0708 0 60px, #100a0b 60px 64px),
+    linear-gradient(180deg, #0b0607, #040203);
+}
+.bd-corridor .candle-lit { position: absolute; bottom: 30%; }
+.bd-corridor .cl { left: 14%; }
+.bd-corridor .cr { right: 14%; }
+.mirror-wrap { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px 16px 150px; }
+.mirror {
+  position: relative; width: min(420px, 78vw); height: min(60vh, 560px); padding: 18px;
+  border-radius: 48% 48% 10px 10px / 30% 30% 10px 10px;
+  background: linear-gradient(135deg, #3a2614, #1a0f08 40%, #4a3018 70%, #1a0f08);
+  box-shadow: 0 0 0 3px #0b0705, 0 0 60px rgba(179, 18, 46, 0.35), 0 30px 60px rgba(0, 0, 0, 0.7);
+}
+.mirror-glass {
+  position: relative; height: 100%; overflow: hidden; border-radius: inherit; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 40% 30%, rgba(200, 210, 230, 0.14), transparent 60%), linear-gradient(160deg, #1b1e26, #07080b 70%);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.9);
+}
+.mirror-glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.06) 45%, transparent 55%); animation: mirror-sheen 9s ease-in-out infinite; pointer-events: none; }
+@keyframes mirror-sheen { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+.mirror-words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(2px, 0.8vh, 10px); }
+.blood-word {
+  position: relative; font-family: "Nosifer", "Cinzel", serif; font-size: clamp(0.95rem, 0.65rem + 1.6vw, 1.85rem); letter-spacing: 0.04em;
+  color: #c0142f; text-shadow: 0 0 8px rgba(179, 18, 46, 0.9), 0 2px 0 #4a0410;
+  animation: blood-in 1.1s ease-out both;
+}
+@keyframes blood-in { from { opacity: 0; filter: blur(6px); transform: scale(1.15); } to { opacity: 1; filter: none; transform: none; } }
+.blood-word::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 80%; height: 0;
+  background: repeating-linear-gradient(90deg, #8a0a1e 0 3px, transparent 3px 11px, #8a0a1e 11px 13px, transparent 13px 23px);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent);
+  animation: drip 2.6s 0.5s ease-in forwards;
+}
+@keyframes drip { to { height: 1.1em; } }
+.mirror-caption { margin-top: 14px; max-width: 36ch; text-align: center; font-family: var(--font-story); font-style: italic; font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.3rem); color: var(--text-muted); }
+.mirror-player { position: absolute; left: 8%; bottom: 24px; z-index: 7; }
+.mirror-actions { position: absolute; left: 0; right: 0; bottom: 34px; z-index: 9; display: flex; justify-content: center; }
+.run-away { padding: 14px 34px; font-size: 1.1rem; animation: urgent 1.2s ease-in-out infinite alternate; }
+@keyframes urgent { from { box-shadow: 0 0 16px rgba(179, 18, 46, 0.5); } to { box-shadow: 0 0 34px rgba(255, 59, 82, 0.9); } }
+.scene-mirror.is-shaking { animation: quake 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes quake {
+  10%, 90% { transform: translate(-2px, 1px) rotate(-0.3deg); } 20%, 80% { transform: translate(4px, -2px) rotate(0.4deg); }
+  30%, 50%, 70% { transform: translate(-8px, 3px) rotate(-0.6deg); } 40%, 60% { transform: translate(8px, -3px) rotate(0.6deg); }
+}
+.flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, rgba(255, 60, 80, 0.75), rgba(110, 0, 12, 0.9)); }
+.scene-mirror.is-flashing .flash { animation: flash-once 0.8s ease-out both; }
+@keyframes flash-once { 0% { opacity: 0; } 18% { opacity: 0.85; } 100% { opacity: 0; } }
+
+/* ---------- Step 6: the crooked table ---------- */
+.scene-table { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; padding: 70px 12px 40px; }
+.bd-chamber { background: radial-gradient(50% 40% at 50% 70%, rgba(242, 169, 59, 0.16), transparent 70%), linear-gradient(180deg, #0f0a16, #050307); }
+.crooked-table { position: absolute; left: 50%; bottom: 10%; width: min(520px, 80vw); height: 20%; translate: -50% 0; }
+.crooked-table::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16%; background: linear-gradient(180deg, #4a2e18, #24150a); transform: rotate(-3deg) skewX(-6deg); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.crooked-table::after { content: ""; position: absolute; left: 10%; right: 12%; top: 14%; bottom: 0; background: linear-gradient(90deg, #24150a 0 5%, transparent 5% 47%, #24150a 47% 51%, transparent 51% 94%, #24150a 94%); transform: skewX(4deg); }
+.chair { position: absolute; bottom: 10%; width: min(90px, 14vw); height: 26%; background: linear-gradient(90deg, #1a0f08 0 12%, transparent 12% 88%, #1a0f08 88%), linear-gradient(180deg, #2a1a0e 0 14%, transparent 14% 58%, #2a1a0e 58% 66%, transparent 66%); }
+.chair-l { left: 12%; transform: rotate(-7deg); }
+.chair-r { right: 12%; transform: rotate(9deg); }
+.table-candle { position: absolute; left: 50%; bottom: 29%; translate: -50% 0; }
+.table-panel { position: relative; z-index: 6; width: min(760px, 100%); margin: 0 auto; display: grid; gap: 14px; }
+.mentor-choice, .scene-table .counsel { padding: clamp(16px, 3.5vw, 28px); margin-top: 0; }
+.table-intro { font-family: var(--font-story); font-style: italic; font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem); color: var(--text-muted); }
+.mentor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+.mentor-option .mentor-icon { font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem); line-height: 1.1; }
+.counsel-area { display: grid; gap: 14px; animation: rise-in 0.7s ease both; }
+.counsel-area[hidden] { display: none; }
+.counsel-row { display: flex; align-items: flex-start; gap: 14px; }
+.counsel-row .dialogue { flex: 1 1 auto; margin: 0; }
+.mentor-portrait { flex: 0 0 auto; font-size: clamp(2.6rem, 2rem + 3vw, 4.2rem); line-height: 1; filter: drop-shadow(0 0 20px var(--glow)); animation: witch-bob 4s ease-in-out infinite alternate; }
+.table-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+
+/* ---------- Step 7: the way home ---------- */
+
+
+.cat-big { left: 14%; bottom: 20%; width: clamp(90px, 13vw, 150px); aspect-ratio: 0.72; }
+
+@keyframes sparkle { from { filter: brightness(1); } to { filter: brightness(1.8) drop-shadow(0 0 4px #f4ffc0); } }
+.cue-cat .cat-big { opacity: 1; }
+.cue-ride .cat-big { animation: rumble 0.5s ease-in-out infinite alternate; }
+.cue-skeleton .cat-big { opacity: 0; translate: -30vw 0; }
+
+
+/* Smoke that rises (the skeleton man) or twirls (the witch), then a bat */
+.smoke { position: absolute; width: 160px; height: 60vh; pointer-events: none; }
+.smoke i { position: absolute; display: block; left: 50%; bottom: 0; width: 70px; height: 70px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(8, 6, 12, 0.95), rgba(8, 6, 12, 0) 70%); }
+.smoke i:nth-child(2) { --d: 0.3s; --dx: 30px; }
+.smoke i:nth-child(3) { --d: 0.6s; --dx: -40px; }
+.smoke i:nth-child(4) { --d: 0.9s; --dx: 20px; }
+.smoke i:nth-child(5) { --d: 1.2s; --dx: -25px; }
+.smoke i:nth-child(6) { --d: 1.5s; --dx: 35px; }
+.skel-smoke { right: 15%; bottom: 18%; }
+.cue-smoke .skel-smoke i { animation: smoke-rise 3.4s ease-out var(--d, 0s) forwards; }
+@keyframes smoke-rise { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 15% { opacity: 0.95; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -42vh) scale(2.8); } }
+@keyframes smoke-twirl {
+  0% { opacity: 0; transform: translate(-50%, 0) rotate(0deg) scale(0.5); } 12% { opacity: 0.95; }
+  30% { transform: translate(-10%, -12vh) rotate(110deg) scale(1.2); } 55% { transform: translate(-90%, -24vh) rotate(230deg) scale(1.7); }
+  80% { opacity: 0.6; transform: translate(-20%, -36vh) rotate(340deg) scale(2.2); } 100% { opacity: 0; transform: translate(-60%, -50vh) rotate(460deg) scale(2.8); }
+}
+.bat-escape { position: absolute; opacity: 0; }
+.skel-bat { right: 18%; bottom: 40%; }
+.cue-smoke .skel-bat { animation: bat-escape 3.4s 1.6s ease-in forwards; }
+@keyframes bat-escape { 0% { opacity: 0; transform: translate(0, 0) scale(0.3); } 15% { opacity: 1; transform: translate(0, -4vh) scale(0.8); } 100% { opacity: 0; transform: translate(-45vw, -70vh) scale(1.2); } }
+
+/* ---------- Finale: the witch returns ---------- */
+.finale-witch { right: 40%; bottom: 22%; animation: witch-bob 4.5s ease-in-out infinite alternate; transition: opacity 2.8s ease, translate 2.4s ease-in, scale 2.4s ease-in, rotate 2.4s ease-in; }
+.scene-finale.cue-witch-in .finale-witch { opacity: 1; }
+.scene-finale.cue-vanish .finale-witch { opacity: 0; scale: 0.5; rotate: 30deg; translate: 0 -24vh; }
+.witch-smoke { right: 41%; bottom: 26%; }
+.cue-vanish .witch-smoke i { animation: smoke-twirl 3.6s ease-out var(--d, 0s) forwards; }
+.witch-bat { right: 46%; bottom: 48%; }
+.cue-vanish .witch-bat { animation: bat-escape 3.4s 1.8s ease-in forwards; }
+
+/* ---------- Reduced motion for Phase 1b ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .kb, .placeholder-art, .player, .gift-icon, .mirror-glass::after, .run-away, .finale-witch, .witch-figure::before, .mentor-portrait, .owl-guide, .owl-eye, .lamp-1, .lamp-2, .candle-lit .flame, .chapter, .blood-word, .gift-room, .counsel-area, .dialogue-text.is-typing::after { animation: none !important; }
+  .blood-word::after { animation: none; height: 0.6em; }
+  .scene-mirror.is-shaking, .scene-mirror.is-flashing .flash { animation: none !important; }
+  .smoke, .bat-escape, .sky-witch { display: none; }
+  .actor, .player, .player-gifts, .chocolate, .gate-bars, .girl { transition-duration: 1ms !important; }
+  .cue-drive .carriage, .cue-ride .cat-big { animation: none !important; }
+}
+
+
+/* ================= Cinematic, voice-first overhaul ================= */
+/* No dialogue boxes: characters speak aloud. These rules use the individual
+   translate/scale/rotate properties so they combine with existing transform
+   animations instead of replacing them. */
+
+/* ---------- Corner controls, captions ---------- */
+.corner-controls { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; gap: 8px; }
+.corner-controls .audio-toggle { position: static; }
+.cc-toggle { padding: 8px 12px; }
+.cc-mark { font-family: var(--font-title); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; border: 1.5px solid currentColor; border-radius: 4px; padding: 1px 4px; opacity: 0.6; }
+.cc-toggle[aria-pressed="true"] .cc-mark { opacity: 1; color: var(--accent); box-shadow: 0 0 10px var(--accent-soft); }
+
+.captions {
+  position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 40; max-width: min(860px, 92vw);
+  padding: 6px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.38); pointer-events: none; text-align: center;
+  font-family: var(--font-story); font-size: clamp(1rem, 0.9rem + 0.45vw, 1.28rem); line-height: 1.35;
+  color: #f4ecff; text-shadow: 0 0 6px #000, 0 2px 4px #000;
+}
+.captions[hidden] { display: none; }
+.caption-speaker { display: block; font-family: var(--font-title); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent-text); }
+.caption-speaker:empty { display: none; }
+body[data-scene="STEP_6"] .captions { bottom: 128px; }
+
+/* ---------- Horror atmosphere ---------- */
+.horror-vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.72) 88%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(140, 0, 20, 0.28), transparent 70%);
+  animation: horror-flicker 7s steps(1) infinite; transition: opacity 3s ease;
+}
+@keyframes horror-flicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.86; } 43% { opacity: 1; } 77% { opacity: 0.9; } 78% { opacity: 1; } }
+.scene-carriage.cue-witch-appear .horror-vignette {
+  background:
+    radial-gradient(ellipse 70% 65% at 50% 40%, transparent 35%, rgba(0, 0, 0, 0.8) 85%),
+    radial-gradient(ellipse 55% 50% at 82% 95%, rgba(179, 18, 46, 0.45), transparent 70%);
+}
+.scene-carriage.cue-companions-leave .horror-vignette { opacity: 0.7; }
+
+/* ---------- Mouths: organic shapes set by app.js from speech events ---------- */
+[data-actor] .mouth { transform-origin: 50% 35%; transition: scale 85ms ease-out, border-radius 85ms ease-out; scale: 1 0.18; }
+[data-viseme="closed"] .mouth { scale: 0.92 0.1; }
+[data-viseme="half"] .mouth { scale: 0.95 0.6; }
+[data-viseme="wide"] .mouth { scale: 1.12 1; }
+[data-viseme="round"] .mouth { scale: 0.6 0.88; border-radius: 50%; }
+[data-actor="owl"] .mouth, [data-mentor="Scary Pumpkin"] .mouth { scale: 1 0.55; }
+[data-actor="owl"][data-viseme="wide"] .mouth, [data-mentor="Scary Pumpkin"][data-viseme="wide"] .mouth { scale: 1.1 1.2; }
+[data-actor="owl"][data-viseme="half"] .mouth, [data-mentor="Scary Pumpkin"][data-viseme="half"] .mouth { scale: 1 0.85; }
+
+
+.ghost-guide .ghost-mouth, .batghost-figure .ghost-mouth {
+  top: 52%; left: 39%; width: 22%; height: 13%; border: 0; border-radius: 42% 42% 50% 50%;
+  background: radial-gradient(ellipse at 50% 40%, #050208 0 40%, #3a1428 85%);
+}
+
+
+.owl-beak { position: absolute; display: block; left: 42%; width: 16%; top: 50%; height: 16%; background: #d9a441; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.owl-wing { position: absolute; display: block; top: 28%; width: 46%; height: 56%; z-index: -1; background: #3a2616; border-radius: 60% 10% 60% 40%; }
+.owl-wing.l { left: -28%; transform-origin: 100% 30%; }
+.owl-wing.r { right: -28%; transform-origin: 0 30%; scale: -1 1; }
+
+/* Head sway and gestures while speaking */
+@keyframes head-sway { 0% { rotate: -2.5deg; } 50% { rotate: 1.8deg; } 100% { rotate: -1deg; } }
+@keyframes limb-sway { from { rotate: -7deg; } to { rotate: 8deg; } }
+
+
+.is-talking .ghost-body { animation: breathe 3s ease-in-out infinite alternate, head-sway 1.7s ease-in-out infinite alternate; }
+
+.is-talking .ghost-arm { animation: limb-sway 1.1s ease-in-out infinite alternate; }
+.is-talking .ghost-arm.r { animation-delay: -0.55s; }
+
+/* Arms */
+.ghost-arm {
+  position: absolute; display: block; top: 42%; width: 20%; height: 24%; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #dfe6f3 70%); transform-origin: 50% 10%;
+}
+.ghost-arm.l { left: -9%; transform: rotate(32deg); }
+.ghost-arm.r { right: -9%; transform: rotate(-32deg); }
+
+
+/* Breathing */
+@keyframes breathe { from { scale: 1 1; } to { scale: 1.025 1.05; } }
+.ghost-body { transform-origin: 50% 100%; animation: breathe 3s ease-in-out infinite alternate; }
+
+
+/* ---------- The player walks between places ---------- */
+.player { animation: none; }
+.player .player-art { animation: player-walk 2.8s ease-in-out infinite alternate; }
+.player.is-walking .player-art { animation: player-stride 0.42s ease-in-out infinite alternate; }
+@keyframes player-stride { from { translate: 0 0; rotate: -3deg; } to { translate: 0 -5px; rotate: 3deg; } }
+.player-chocolate { display: none; position: absolute; right: -14%; top: 44%; width: 44%; z-index: 4; filter: drop-shadow(0 0 6px rgba(255, 210, 120, 0.9)); }
+.player.has-chocolate .player-chocolate { display: block; }
+.player-chocolate svg { display: block; width: 100%; height: auto; }
+.player.is-entering { opacity: 0; scale: 0.7; transition: opacity 1.4s ease 0.2s, scale 1.6s ease; }
+
+/* ---------- Step 3: arrival, boarding, chocolate, drive, castle ---------- */
+.scene-carriage .carriage { transition: opacity 1.4s ease, translate 3s cubic-bezier(0.15, 0.6, 0.25, 1); }
+/* The cabin is dim inside, lit at the edges, so the seated traveller stands out. */
+
+/* Seated: head and shoulders show in the window, the sill hides the legs. */
+.cabin-seat { position: absolute; left: 50%; bottom: -6%; translate: -50% 0; display: flex; justify-content: center; }
+.carriage-party .player-slot { min-width: clamp(64px, 9vw, 104px); }
+
+.cabin-seat .player { width: clamp(40px, 5vw, 58px); }
+.cabin-seat .player-gifts { display: none; }
+
+
+/* Wheels never turn while the traveller is outside; they start with the drive. */
+
+
+@keyframes wheel-stop { from { transform: rotate(0deg); } to { transform: rotate(400deg); } }
+.scene-carriage.cue-arrive-castle .carriage { animation: none; }
+
+/* The misty road and trees scroll only while driving. */
+
+
+@keyframes road-scroll { from { background-position: 0 0; } to { background-position: -280px 0; } }
+
+
+@keyframes tree-pass { from { translate: 110vw 0; } to { translate: -40vw 0; } }
+
+/* The castle grows as the carriage approaches it. */
+
+
+/* The chocolate: a real prop in her outstretched hand. */
+
+.chocolate-prop {
+  position: absolute; left: 90%; top: 14%; z-index: 6; width: 15%; aspect-ratio: 48 / 30; padding: 0; border: 0; background: none;
+  cursor: pointer; opacity: 0; transition: opacity 0.8s ease; filter: drop-shadow(0 0 10px rgba(255, 210, 120, 0.9));
+}
+.chocolate-prop svg { display: block; width: 100%; height: 100%; }
+.chocolate-prop:disabled { cursor: default; }
+.cue-chocolate .chocolate-prop { opacity: 1; }
+.chocolate-prop.is-offered { animation: offer-pulse 1s ease-in-out infinite alternate; }
+.chocolate-prop:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 6px; }
+@keyframes offer-pulse { from { scale: 1; filter: drop-shadow(0 0 8px rgba(255, 210, 120, 0.8)); } to { scale: 1.14; filter: drop-shadow(0 0 22px rgba(255, 230, 150, 1)); } }
+
+/* The ghost floats onto the roof while the traveller boards, then leaves with the girl. */
+.carriage-party .ghost-guide { position: relative; top: 0; transition: translate 1.8s ease-in-out, top 3.5s ease-in, opacity 3s ease; }
+.scene-carriage.cue-companions-leave .carriage-party .ghost-guide { top: -70vh; opacity: 0; }
+
+/* The owl swoops down from the night sky onto the gate. */
+.scene-carriage .owl-gate { right: 30%; bottom: 50%; }
+.scene-carriage.cue-owl-swoop .owl-gate { animation: owl-swoop 2.2s cubic-bezier(0.3, 0.1, 0.3, 1) forwards; }
+.scene-carriage.cue-owl-swoop .owl-gate .owl-wing { animation: wing-flap 0.22s ease-in-out 9 alternate; }
+@keyframes owl-swoop {
+  0% { opacity: 0; translate: 40vw -70vh; rotate: -25deg; scale: 0.5; }
+  35% { opacity: 1; translate: 20vw -32vh; rotate: -12deg; scale: 0.8; }
+  75% { translate: -2vw 3vh; rotate: 8deg; scale: 1.05; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes wing-flap { from { rotate: 0deg; } to { rotate: -38deg; } }
+
+/* The witch stands in the foreground. */
+.scene-carriage .witch-gate { right: 4%; bottom: 4%; z-index: 7; width: clamp(180px, 27vw, 340px); filter: drop-shadow(0 0 30px rgba(179, 18, 46, 0.55)); }
+
+/* ---------- Step 4: gifts on pedestals, no panel ---------- */
+.scene-halls .gift-room { background: none; border: 0; box-shadow: none; margin-top: max(90px, 16vh); }
+.scene-halls .gift { background: none; border: 0; padding: 8px 4px 0; }
+.scene-halls .gift:hover { transform: translateY(-4px); }
+.scene-halls .gift[aria-pressed="true"] { box-shadow: none; }
+.scene-halls .gift[aria-pressed="true"] .gift-icon { filter: drop-shadow(0 0 22px rgba(255, 220, 140, 0.95)); }
+.scene-halls .gift-name { font-size: 0.85rem; opacity: 0.75; }
+.pedestal { display: block; width: 74%; height: 30px; margin-top: 2px; background: linear-gradient(180deg, #5a5050, #1e1a1a); clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6); }
+.scene-halls .gift:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+
+/* ---------- Step 6: the consolation table ---------- */
+.scene-table { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding: 0; }
+.bd-chamber::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: linear-gradient(180deg, #140d0b, #070405); }
+.stone-wall {
+  position: absolute; inset: 0 0 30% 0; opacity: 0.9;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 46px, rgba(0, 0, 0, 0.4) 46px 48px),
+    repeating-linear-gradient(90deg, transparent 0 92px, rgba(0, 0, 0, 0.3) 92px 94px),
+    linear-gradient(180deg, #1c1422, #0d0910);
+}
+.chamber-window { position: absolute; left: 50%; top: 9%; width: 86px; height: 140px; translate: -50% 0; border-radius: 43px 43px 4px 4px; background: radial-gradient(circle at 50% 30%, rgba(255, 60, 80, 0.5), #12080c 70%); box-shadow: inset 0 0 0 6px #120c10; transition: background 3s ease; }
+.warm-light {
+  position: absolute; inset: 0; opacity: 0; transition: opacity 3s ease; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse 55% 48% at 50% 64%, rgba(255, 180, 90, 0.42), rgba(255, 140, 60, 0.12) 52%, transparent 76%);
+}
+.scene-table.cue-seated .warm-light { opacity: 1; }
+.scene-table.cue-seated .horror-vignette { opacity: 0.25; }
+.scene-table.cue-seated .chamber-window { background: radial-gradient(circle at 50% 30%, rgba(255, 200, 120, 0.55), #1a0f0a 70%); }
+
+.table-stage { position: absolute; inset: 0; z-index: 5; --tw: min(460px, 56vw); --cw: min(118px, 15vw); --ch: min(230px, 32vh); --floor: 20%; }
+.wood-table { position: absolute; left: 50%; bottom: var(--floor); width: var(--tw); height: min(200px, 26vh); translate: -50% 0; z-index: 4; }
+.wood-table > i { position: absolute; display: block; }
+.table-top {
+  left: -4%; right: -4%; top: 0; height: 22%; border-radius: 8px; transform: rotate(-1.5deg);
+  background: repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.13) 0 3px, transparent 3px 22px), linear-gradient(180deg, #8a5a32, #5e3a1c 60%, #3e2410);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65), inset 0 2px 0 rgba(255, 220, 170, 0.28);
+}
+.table-apron { left: 2%; right: 2%; top: 19%; height: 12%; background: linear-gradient(180deg, #4a2c14, #2e1a0a); }
+.table-leg { top: 26%; bottom: 0; width: 6%; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, #3e2410, #6a4424 50%, #3e2410); }
+.table-leg.l { left: 6%; transform: rotate(2deg); }
+.table-leg.r { right: 6%; transform: rotate(-3deg); }
+.table-leg.bl { left: 22%; top: 24%; bottom: 12%; opacity: 0.65; }
+.table-leg.br { right: 22%; top: 24%; bottom: 14%; opacity: 0.65; }
+.wood-table .table-candle { position: absolute; left: 50%; top: -30%; bottom: auto; translate: -50% 0; }
+.scene-table.cue-seated .table-candle .flame { box-shadow: 0 0 40px 16px rgba(242, 169, 59, 0.6); }
+.verse-ref {
+  position: absolute; left: 50%; top: 3%; translate: -50% 0; white-space: nowrap; opacity: 0; transition: opacity 1.5s ease;
+  font-family: var(--font-title); font-size: 0.78rem; letter-spacing: 0.18em; color: #ffe2a8; text-shadow: 0 0 10px rgba(255, 190, 90, 0.95);
+}
+.scene-table.cue-verse .verse-ref { opacity: 1; }
+
+.scene-table .chair { position: absolute; bottom: var(--floor); width: var(--cw); height: var(--ch); z-index: 2; background: none; }
+.scene-table .chair i { position: absolute; display: block; background: linear-gradient(90deg, #4a2c14, #7a5030 50%, #4a2c14); }
+.chair-back {
+  left: 6%; right: 6%; top: 0; height: 60%; border: 7px solid #5a3a1c; border-bottom: 0; border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(90deg, transparent 0 17%, #6a4424 17% 25%) !important;
+}
+.chair-rail { left: 6%; right: 6%; top: 56%; height: 5%; }
+.chair-seat { left: 0; right: 0; top: 60%; height: 8%; border-radius: 4px; background: linear-gradient(180deg, #8a5a32, #4a2c14) !important; box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5); }
+.chair-leg { top: 66%; bottom: 0; width: 9%; }
+.chair-leg.l { left: 4%; }
+.chair-leg.r { right: 4%; }
+.chair-user { left: calc(50% - var(--tw) / 2 - var(--cw) + 6px); transform: rotate(-3deg); }
+.chair-mentor { left: calc(50% + var(--tw) / 2 - 6px); transform: rotate(4deg) scaleX(-1); }
+.seat-slot { position: absolute; z-index: 3; display: flex; justify-content: center; width: var(--cw); bottom: calc(var(--floor) + var(--ch) * 0.37); }
+.seat-user { left: calc(50% - var(--tw) / 2 - var(--cw) + 6px); }
+.table-entry { position: absolute; left: 3%; bottom: var(--floor); z-index: 3; }
+
+.mentor-ring { position: absolute; inset: 0; z-index: 3; }
+.mentor {
+  position: absolute; bottom: 36%; width: clamp(70px, 9.5vw, 118px); aspect-ratio: 0.75; padding: 0; border: 0; border-radius: 16px;
+  background: none; color: inherit; cursor: pointer; translate: -50% 0;
+  transition: left 1.8s ease-in-out, bottom 1.8s ease-in-out, opacity 1.4s ease, filter 0.3s ease, scale 0.3s ease;
+}
+.m-witch { left: 26%; }
+.m-batghost { left: 42%; }
+.m-pumpkin { left: 58%; }
+.m-ghost { left: 74%; }
+.mentor:hover:not(:disabled) { filter: drop-shadow(0 0 18px var(--glow)); scale: 1.06; }
+.mentor:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+.mentor:disabled { cursor: default; }
+.scene-table.cue-choosing .mentor:not(:disabled):not(.is-chosen) { animation: mentor-call 2.4s ease-in-out infinite alternate; }
+@keyframes mentor-call { from { filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.1)); } to { filter: drop-shadow(0 0 16px var(--glow)); } }
+.mentor.is-dismissed { opacity: 0; filter: blur(4px); pointer-events: none; }
+.mentor.is-chosen { left: calc(50% + var(--tw) / 2 + var(--cw) / 2 - 6px); bottom: calc(var(--floor) + var(--ch) * 0.37); z-index: 3; }
+.scene-table.is-listening .mentor.is-chosen { scale: 1.06; filter: drop-shadow(0 0 22px rgba(255, 190, 110, 0.7)); }
+.mentor .mentor-figure { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
+.mentor .witch-figure { width: 100%; aspect-ratio: 0.72; }
+.mentor .ghost-guide { left: 10%; width: 80%; aspect-ratio: 0.84; }
+.mentor .mentor-pumpkin { left: 4%; width: 92%; height: auto; aspect-ratio: 1.2; bottom: 0; animation: pumpkin-glow 2.6s ease-in-out infinite alternate; }
+.mentor .mentor-pumpkin i { position: absolute; display: block; }
+.batghost-figure { width: 86%; left: 7% !important; aspect-ratio: 0.84; filter: drop-shadow(0 0 14px rgba(160, 120, 220, 0.55)); }
+.batghost-figure .ghost-body { background: radial-gradient(circle at 40% 30%, #d8d0ea, #8a80a8 60%, #4a4468); }
+.batghost-figure .ghost-eye { top: 34%; width: 14%; height: 18%; border-radius: 50%; background: #ff3b52; box-shadow: 0 0 6px #ff3b52; }
+.batghost-figure .ghost-eye.l { left: 28%; }
+.batghost-figure .ghost-eye.r { right: 28%; }
+.bat-wing { position: absolute; display: block; top: 8%; width: 62%; height: 46%; background: var(--silhouette); }
+.bat-wing.l { left: -44%; clip-path: polygon(100% 20%, 0 0, 14% 40%, 0 70%, 30% 60%, 40% 100%, 100% 80%); }
+.bat-wing.r { right: -44%; clip-path: polygon(0 20%, 100% 0, 86% 40%, 100% 70%, 70% 60%, 60% 100%, 0 80%); }
+
+.counsel-bar {
+  position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 12; width: min(640px, calc(100% - 24px));
+  display: flex; flex-direction: column; gap: 4px; align-items: stretch; animation: rise-in 0.6s ease both;
+}
+.counsel-bar[hidden] { display: none; }
+.counsel-form {
+  display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 999px;
+  background: rgba(12, 8, 16, 0.74); border: 1px solid rgba(255, 220, 170, 0.22); backdrop-filter: blur(6px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+.counsel-form:focus-within { border-color: var(--accent-soft); }
+.mic-button {
+  flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255, 220, 170, 0.35); background: radial-gradient(circle, #3a2410, #1a0f08); color: #ffe2a8;
+}
+.mic-button svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; }
+.mic-button[hidden] { display: none; }
+.mic-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.mic-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mic-button.is-recording { background: radial-gradient(circle, #e0243f, #5a0614); color: #fff; animation: rec-pulse 1s ease-in-out infinite alternate; }
+@keyframes rec-pulse { from { box-shadow: 0 0 0 0 rgba(255, 59, 82, 0.6); } to { box-shadow: 0 0 0 10px rgba(255, 59, 82, 0); } }
+.counsel-bar .counsel-input {
+  flex: 1 1 auto; min-width: 0; min-height: 40px; height: 40px; padding: 0 8px; border: 0; outline: none; resize: none;
+  background: transparent; color: var(--text); font-family: var(--font-story); font-size: 1.08rem;
+}
+.counsel-bar .counsel-input::placeholder { color: rgba(230, 220, 240, 0.55); }
+.counsel-send { min-height: 40px; border-radius: 999px; padding: 0 18px; }
+.bar-status, .counsel-bar .field-error { margin: 0; min-height: 0; text-align: center; font-size: 0.85rem; color: var(--text-muted); text-shadow: 0 1px 3px #000; }
+.counsel-bar .field-error { color: #ffb3bd; }
+.bar-status:empty, .counsel-bar .field-error:empty { display: none; }
+.safety-note { margin: 0; padding: 6px 12px; border-radius: 10px; text-align: center; font-size: 0.92rem; color: #ffe4e8; background: rgba(120, 10, 30, 0.7); }
+.safety-note[hidden] { display: none; }
+.table-continue { align-self: center; min-height: 36px; padding: 4px 16px; font-size: 0.9rem; }
+.table-continue[hidden] { display: none; }
+
+/* ---------- Homes: Step 7, the finale and the ending ---------- */
+
+
+.door-prop {
+  position: absolute; z-index: 9; bottom: 22%; right: calc(7% + min(300px, 38vw) * 0.41);
+  width: calc(min(300px, 38vw) * 0.18); height: calc(min(300px, 38vw) / 1.1 * 0.42); padding: 0; cursor: pointer;
+  border: 2px solid rgba(255, 220, 150, 0.6); border-radius: 40% 40% 4px 4px / 22% 22% 4px 4px; background: rgba(255, 200, 120, 0.08);
+  animation: door-call 1.3s ease-in-out infinite alternate;
+}
+.door-prop[hidden] { display: none; }
+.door-prop:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@keyframes door-call { from { box-shadow: 0 0 10px 2px rgba(255, 190, 90, 0.4); } to { box-shadow: 0 0 34px 12px rgba(255, 200, 110, 0.85); } }
+
+/* The ending: a warm home with glowing windows and an open, lit doorway. */
+.scene-home { background: none; padding: 0; display: block; }
+
+
+@keyframes window-warm { from { box-shadow: 0 0 22px 6px rgba(255, 170, 70, 0.5); filter: brightness(1); } to { box-shadow: 0 0 40px 14px rgba(255, 190, 90, 0.75); filter: brightness(1.15); } }
+
+
+ 
+ 
+ 
+ 
+ 
+@keyframes firefly { 0% { translate: 0 0; opacity: 0.3; } 50% { opacity: 1; } 100% { translate: 18px -26px; opacity: 0.5; } }
+.home-path-slot { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; z-index: 6; }
+.home-door-slot { position: absolute; left: 50%; bottom: 24%; translate: -50% 0; z-index: 6; display: flex; justify-content: center; }
+.home-door-slot .player { width: clamp(40px, 5vw, 60px); }
+.scene-home .complete-banner { position: absolute; left: 0; right: 0; top: 5%; z-index: 8; display: flex; justify-content: center; opacity: 0; transition: opacity 2.2s ease; }
+.scene-home .complete-title { max-width: 26ch; font-size: clamp(1.3rem, 0.8rem + 2.2vw, 2.6rem); }
+
+.scene-home.cue-banner .complete-banner { opacity: 1; }
+
+/* ---------- Rim-lit smoke: dark puffs with bright ash, amber and violet edges ---------- */
+.rim-smoke { position: absolute; width: 10px; height: 10px; pointer-events: none; z-index: 6; }
+.rim-smoke.skel-smoke { right: 19%; bottom: 30%; }
+.rim-smoke.witch-smoke { right: 46%; bottom: 36%; }
+.rim-smoke .puff {
+  position: absolute; left: var(--x); bottom: 0; width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2);
+  border-radius: 46% 54% 60% 40% / 52% 42% 58% 48%; opacity: 0; filter: blur(3px);
+  background:
+    radial-gradient(circle at 38% 30%, var(--rim) 0 8%, transparent 30%),
+    radial-gradient(circle at 50% 58%, rgba(14, 10, 18, 0.9) 0 30%, rgba(40, 28, 40, 0.7) 46%, var(--rim) 64%, transparent 78%);
+  box-shadow: 0 0 26px 6px var(--rim-glow);
+}
+.rim-smoke .puff:nth-child(3n) { border-radius: 60% 40% 45% 55% / 45% 60% 40% 55%; filter: blur(4px); }
+.rim-smoke .puff:nth-child(3n + 1) { border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
+.tone-amber { --rim: rgba(255, 196, 110, 0.95); --rim-glow: rgba(255, 160, 60, 0.55); }
+.tone-ash { --rim: rgba(238, 230, 216, 0.92); --rim-glow: rgba(225, 218, 205, 0.45); }
+.tone-violet { --rim: rgba(205, 155, 255, 0.92); --rim-glow: rgba(165, 105, 255, 0.5); }
+.rim-smoke.is-bursting .puff { animation: rim-rise var(--t) cubic-bezier(0.2, 0.6, 0.3, 1) var(--d) forwards; }
+@keyframes rim-rise {
+  0% { opacity: 0; translate: 0 0; scale: 0.35; rotate: 0deg; }
+  12% { opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { opacity: 0; translate: var(--dx) var(--dy); scale: var(--s); rotate: var(--r); }
+}
+.rim-smoke .ember { position: absolute; left: var(--x); bottom: 0; width: 4px; height: 4px; border-radius: 50%; opacity: 0; background: #fff1c0; box-shadow: 0 0 8px 3px rgba(255, 170, 60, 0.9); }
+.rim-smoke[data-palette="violet"] .ember { background: #f2e4ff; box-shadow: 0 0 8px 3px rgba(180, 120, 255, 0.9); }
+.rim-smoke.is-bursting .ember { animation: ember-rise var(--t) ease-out var(--d) forwards; }
+@keyframes ember-rise { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+
+/* The finale witch stands in the foreground. */
+.finale-witch { right: 36%; bottom: 8%; width: clamp(170px, 24vw, 300px); z-index: 7; filter: drop-shadow(0 0 30px rgba(179, 18, 46, 0.5)); }
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-body, .ghost-arm, .player .player-art, .horror-vignette, .chocolate-prop.is-offered, .mentor, .door-prop, .owl-gate, .owl-wing { animation: none !important; }
+  .scene-carriage.cue-owl-swoop .owl-gate { opacity: 1; }
+  .rim-smoke .puff, .rim-smoke .ember { display: none; }
+  .carriage-party .ghost-guide, .mentor, .complete-banner { transition-duration: 1ms !important; }
+}
+
+/* ================= Targeted updates: clicks, roads, gift room ================= */
+
+/* ---------- 1. The chocolate can always be clicked ---------- */
+/* The cine-stage ignores the pointer so scenery never blocks clicks; props opt back in. */
+.carriage i, .carriage .girl, .carriage .girl *, .carriage .cabin, .carriage .cabin *, .carriage-party .ghost-guide, .carriage-party .ghost-guide * { pointer-events: none; }
+.chocolate-prop {
+  position: absolute; z-index: 50; pointer-events: auto; width: 22%; left: 86%; top: 8%;
+  filter: drop-shadow(0 0 14px rgba(255, 215, 120, 0.95)) drop-shadow(0 0 30px rgba(255, 170, 60, 0.6));
+}
+.chocolate-prop::before {
+  content: ""; position: absolute; inset: -45%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 230, 150, 0.55), rgba(255, 170, 60, 0.18) 45%, transparent 70%);
+  opacity: 0; transition: opacity 0.6s ease;
+}
+.chocolate-prop.is-offered::before { opacity: 1; animation: halo-pulse 1s ease-in-out infinite alternate; }
+@keyframes halo-pulse { from { scale: 0.85; opacity: 0.6; } to { scale: 1.2; opacity: 1; } }
+.chocolate-prop.is-offered { cursor: pointer; }
+/* While she offers it, the whole carriage (and the girl) also hands it over. */
+.scene-carriage.is-offering .cine-stage { z-index: 20; }
+.scene-carriage.is-offering .carriage { pointer-events: auto; cursor: pointer; }
+
+/* ---------- 2. Ground: a plain dark floor at the bottom of every outdoor scene ---------- */
+/* It sits behind every character (z-index 1, under the cine-stage), so it can
+   never cover a head. Drop an image behind it later with --ground-image. */
+
+
+/* The old drawn roads are gone; the ground alone carries the characters. */
+
+/* Characters stand a little up the ground, so captions below never cover them. */
+.path-ui { bottom: 11%; }
+.chapter:focus-visible { outline: none; }
+/* ---------- Grounded walking: feet on the road, a shadow beneath ---------- */
+.player::after {
+  content: ""; position: absolute; left: 12%; right: 12%; bottom: -4px; height: 9px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.65), transparent 70%); pointer-events: none;
+}
+/* Gifts are carried at the side, so nothing sits under the feet. */
+.player-gifts {
+  position: absolute; left: 88%; top: 38%; margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 2px;
+  font-size: clamp(0.75rem, 0.6rem + 0.5vw, 1rem); letter-spacing: 0;
+}
+.cabin-seat .player::after { display: none; }
+/* Walking strides: along the pathway, while boarding or moving between places, and on the road home. */
+.scene-path .player .player-art,
+.scene-homeward.cue-home:not(.cue-smoke) .player .player-art,
+.player.is-walking .player-art { animation: player-stride 0.46s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes player-stride {
+  0% { translate: 0 0; rotate: -3deg; scale: 1 1; }
+  50% { translate: 0 -6px; rotate: 0deg; scale: 1 1.02; }
+  100% { translate: 0 0; rotate: 3deg; scale: 1 0.98; }
+}
+
+
+/* ---------- 3. The gift room: a warm, furnished interior ---------- */
+.scene-halls .gift-room { position: absolute; inset: 0; z-index: 11; width: auto; margin: 0; padding: 0; animation: room-in 1.2s ease both; }
+@keyframes room-in { from { opacity: 0; } to { opacity: 1; } }
+.room { position: absolute; inset: 0; overflow: hidden; }
+.room > div, .room i { position: absolute; display: block; }
+.room-wall {
+  inset: 0 0 34% 0;
+  background:
+    radial-gradient(ellipse 45% 55% at 72% 55%, rgba(255, 190, 110, 0.35), transparent 70%),
+    radial-gradient(ellipse 35% 50% at 50% 20%, rgba(255, 200, 140, 0.2), transparent 70%),
+    repeating-linear-gradient(90deg, #5c3a2a 0 28px, #52331f 28px 56px);
+}
+.room-wall::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: repeating-linear-gradient(90deg, #3e2616 0 90px, #33200f 90px 94px); box-shadow: inset 0 3px 0 #6a4424; }
+.room-frame { left: 8%; top: 14%; width: 9%; aspect-ratio: 0.8; border: 6px solid #8a6230; background: radial-gradient(circle at 50% 40%, #e8c890, #8a5a32); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
+.room-window { left: 50%; top: 7%; width: min(200px, 24vw); aspect-ratio: 1.05; translate: -50% 0; }
+.window-pane {
+  inset: 0; border: 8px solid #6a4424; border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 47%, #6a4424 47% 53%, transparent 53%), linear-gradient(0deg, transparent 47%, #6a4424 47% 53%, transparent 53%),
+    radial-gradient(circle at 70% 30%, #fff4d8 0 6%, transparent 7%), linear-gradient(180deg, #2a2a5a, #8a5a6a 70%, #e0a060);
+  box-shadow: 0 0 40px 10px rgba(255, 190, 120, 0.35);
+}
+.curtain { top: -6%; width: 30%; height: 112%; background: repeating-linear-gradient(90deg, #8a1f2a 0 10px, #6a1520 10px 20px); }
+.curtain.l { left: -18%; border-radius: 0 0 60% 0; }
+.curtain.r { right: -18%; border-radius: 0 0 0 60%; }
+.window-sill { left: -8%; right: -8%; bottom: -6%; height: 7%; background: #7a5030; }
+.room-floor {
+  left: 0; right: 0; bottom: 0; height: 34%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 40%), repeating-linear-gradient(90deg, #6a4424 0 70px, #5a381c 70px 72px, #74502c 72px 140px, #5a381c 140px 142px);
+}
+.room-rug {
+  left: 50%; bottom: 4%; width: min(620px, 62vw); height: 18%; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(ellipse, #b8463a 0 30%, #d9a441 31% 35%, #8a2a2a 36% 62%, #d9a441 63% 66%, #5a1a1a 67%);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45);
+}
+/* Bed with headboard, mattress, blanket and two pillows */
+.room-bed { left: 2%; bottom: 20%; width: min(330px, 30vw); height: min(190px, 25vh); }
+.bed-head { left: 0; top: 0; width: 9%; bottom: 0; border-radius: 10px 10px 0 0; background: linear-gradient(90deg, #5a3418, #7a4a24); }
+.bed-frame { left: 4%; right: 0; bottom: 12%; height: 20%; border-radius: 4px; background: #6a4020; }
+.bed-mattress { left: 8%; right: 1%; bottom: 30%; height: 18%; border-radius: 8px; background: #efe4d0; }
+.bed-blanket { left: 26%; right: -1%; bottom: 26%; height: 28%; border-radius: 10px 10px 6px 6px; background: repeating-linear-gradient(45deg, #3a5a8a 0 12px, #2e4a76 12px 24px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25); }
+.bed-pillow { bottom: 44%; width: 19%; height: 16%; border-radius: 40%; background: radial-gradient(ellipse at 40% 35%, #ffffff, #e4dccc); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
+.bed-pillow.p1 { left: 9%; }
+.bed-pillow.p2 { left: 15%; bottom: 50%; rotate: -8deg; }
+.bed-leg { bottom: 0; width: 4%; height: 14%; background: #4a2c14; }
+.bed-leg.l { left: 5%; }
+.bed-leg.r { right: 2%; }
+/* Sofa with cushions */
+.room-sofa { right: 2%; bottom: 20%; width: min(290px, 27vw); height: min(150px, 20vh); }
+.sofa-back { left: 6%; right: 6%; top: 0; height: 55%; border-radius: 22px 22px 6px 6px; background: linear-gradient(180deg, #8a3a3a, #6a2a2a); }
+.sofa-seat { left: 6%; right: 6%; top: 48%; height: 26%; border-radius: 8px; background: linear-gradient(180deg, #9a4646, #6a2a2a); }
+.sofa-cushion { top: 18%; width: 22%; height: 34%; border-radius: 30%; background: radial-gradient(ellipse at 40% 35%, #e8c070, #b8862e); }
+.sofa-cushion.c1 { left: 16%; rotate: -10deg; }
+.sofa-cushion.c2 { right: 16%; rotate: 9deg; background: radial-gradient(ellipse at 40% 35%, #f0e0c0, #c8a878); }
+.sofa-arm { top: 30%; width: 12%; height: 50%; border-radius: 14px; background: linear-gradient(180deg, #7a3232, #5a2222); }
+.sofa-arm.l { left: 0; }
+.sofa-arm.r { right: 0; }
+.sofa-leg { bottom: 12%; width: 4%; height: 14%; background: #3a2010; }
+.sofa-leg.l { left: 9%; }
+.sofa-leg.r { right: 9%; }
+/* Floor lamp */
+.room-lamp { right: 31%; bottom: 20%; width: min(70px, 7vw); height: min(300px, 40vh); }
+.lamp-shade { left: 0; right: 0; top: 0; height: 18%; background: linear-gradient(180deg, #f0d090, #c8903a); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); box-shadow: 0 0 30px rgba(255, 200, 110, 0.6); }
+.lamp-pole { left: 47%; width: 6%; top: 18%; bottom: 5%; background: #3a2a1a; }
+.lamp-base { left: 22%; right: 22%; bottom: 0; height: 5%; border-radius: 50% 50% 4px 4px; background: #3a2a1a; }
+.lamp-glow {
+  left: -320%; right: -320%; top: -60%; height: 170%; filter: blur(10px);
+  background: radial-gradient(ellipse 45% 38% at 50% 32%, rgba(255, 210, 130, 0.42), rgba(255, 200, 120, 0.12) 55%, transparent 78%);
+  animation: lamp-warm 3s ease-in-out infinite alternate;
+}
+@keyframes lamp-warm { from { opacity: 0.75; } to { opacity: 1; } }
+/* Wooden table, with a cloth, and two chairs */
+.room-table { left: 50%; bottom: 13%; width: min(380px, 40vw); height: min(120px, 15vh); translate: -50% 0; z-index: 2; }
+.rt-top { left: -3%; right: -3%; top: 0; height: 18%; border-radius: 6px; background: repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 3px, transparent 3px 22px), linear-gradient(180deg, #9a6a3a, #6a4424); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5); }
+.rt-cloth { left: 18%; right: 18%; top: -2%; height: 34%; z-index: 1; background: linear-gradient(180deg, #f2e8d6, #d8c8aa); clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); opacity: 0.92; }
+.rt-leg { top: 16%; bottom: 0; width: 6%; background: linear-gradient(90deg, #4a2c14, #7a5030 50%, #4a2c14); }
+.rt-leg.l { left: 6%; }
+.rt-leg.r { right: 6%; }
+.room-chair { bottom: 13%; width: min(90px, 9vw); height: min(170px, 22vh); z-index: 1; }
+.room-chair i { background: linear-gradient(90deg, #5a3a1c, #8a5a30 50%, #5a3a1c); }
+.rc-back { left: 8%; right: 8%; top: 0; height: 58%; border-radius: 10px 10px 0 0; border: 6px solid #6a4424; border-bottom: 0; background: repeating-linear-gradient(90deg, transparent 0 20%, #7a5030 20% 30%) !important; }
+.rc-seat { left: 0; right: 0; top: 56%; height: 9%; border-radius: 4px; }
+.rc-leg { top: 64%; bottom: 0; width: 10%; }
+.rc-leg.l { left: 4%; }
+.rc-leg.r { right: 4%; }
+.rc-l { left: calc(50% - min(380px, 40vw) / 2 - min(90px, 9vw) + 10px); }
+.rc-r { left: calc(50% + min(380px, 40vw) / 2 - 10px); scale: -1 1; }
+
+/* The wrapped gifts stand on the tabletop. */
+.scene-halls .gift-grid {
+  position: absolute; z-index: 5; left: 50%; bottom: calc(13% + min(120px, 15vh) - 6px); translate: -50% 0;
+  width: min(330px, 36vw); margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: end;
+}
+.scene-halls .gift { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.gift-box { position: relative; display: block; width: clamp(46px, 6vw, 78px); aspect-ratio: 1.1; border-radius: 4px; background: linear-gradient(180deg, #c02a3a, #8a1424); box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45); }
+.gift:nth-child(2) .gift-box { background: linear-gradient(180deg, #2a7a5a, #145a3c); }
+.gift:nth-child(3) .gift-box { background: linear-gradient(180deg, #5a3a9a, #3a2470); }
+.gift-box i { position: absolute; display: block; }
+.gift-lid { left: -7%; right: -7%; top: -12%; height: 26%; border-radius: 3px; background: inherit; filter: brightness(1.15); transform-origin: 0 100%; transition: rotate 0.5s ease, translate 0.5s ease; }
+.gift-ribbon { left: 44%; width: 12%; top: -12%; bottom: 0; background: #f2c84a; }
+.gift-bow { left: 30%; width: 40%; top: -34%; height: 24%; border-radius: 50%; background: radial-gradient(circle at 25% 50%, #f2c84a 0 30%, transparent 32%), radial-gradient(circle at 75% 50%, #f2c84a 0 30%, transparent 32%); }
+.scene-halls .gift-icon { order: -1; font-size: clamp(1.6rem, 1.1rem + 2vw, 2.6rem); opacity: 0; translate: 0 26px; transition: opacity 0.4s ease, translate 0.5s ease; animation: none; }
+.scene-halls .gift:hover .gift-icon, .scene-halls .gift:focus-visible .gift-icon { opacity: 0.6; translate: 0 14px; }
+.scene-halls .gift[aria-pressed="true"] .gift-icon { opacity: 1; translate: 0 0; filter: drop-shadow(0 0 16px rgba(255, 220, 140, 0.95)); animation: gift-float 3s ease-in-out infinite alternate; }
+.scene-halls .gift[aria-pressed="true"] .gift-lid { rotate: -32deg; translate: -6px -6px; }
+.scene-halls .gift[aria-pressed="true"] .gift-box { box-shadow: 0 0 22px rgba(255, 210, 120, 0.8), 0 6px 10px rgba(0, 0, 0, 0.45); }
+.scene-halls .gift-name { font-size: 0.78rem; color: #ffe8c0; text-shadow: 0 1px 3px #000; opacity: 0.9; }
+.scene-halls .player-slot-alt { position: absolute; z-index: 4; left: calc(50% - min(380px, 40vw) / 2 - min(90px, 9vw) - clamp(64px, 9vw, 104px)); bottom: 9%; margin: 0; }
+.scene-halls .gift-room .actions { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 6; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-glow, .chocolate-prop.is-offered::before { animation: none !important; }
+  .scene-path .player .player-art, .scene-homeward.cue-home .player .player-art, .player.is-walking .player-art { animation: none !important; }
+}
+
+/* ================= Story gates can never be blocked ================= */
+/* Every trigger the story waits on carries data-gate. Gates sit above all
+   scenery, smoke and lighting, and always take the pointer; decorative
+   layers never do. */
+[data-gate] { z-index: 60; pointer-events: auto; }
+.run-away, #gifts-continue, .table-continue, .scene-halls .gift { position: relative; }
+/* Their containers rise with them, but let clicks through everywhere else. */
+.mirror-actions, .scene-halls .gift-room .actions, .scene-halls .gift-grid, .counsel-bar, .mentor-ring, .table-stage { z-index: 60; pointer-events: none; }
+.counsel-bar > * { pointer-events: auto; }
+.scene-carriage.is-offering .cine-stage { z-index: 60; }
+.door-prop { z-index: 60; }
+.flash, .horror-vignette, .warm-light, .rim-smoke, .smoke, .bat-escape, .cine-backdrop, .room, .captions, .veil { pointer-events: none !important; }
+[data-gate]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 4px; }
+.corner-controls { z-index: 70; }
+
+/* ================= Smoke bat, haunted mirror, cat ride, hand on the gate ================= */
+
+/* ---------- Smoke that spirals up into a glowing bat ---------- */
+.rim-smoke { width: 0; height: 0; }
+.rim-smoke.witch-smoke { right: calc(46% + min(150px, 12vw)); bottom: 30%; }
+.smoke-bat { position: absolute; left: 0; top: 0; }
+.smoke-bat .sb-wing, .smoke-bat .sb-body { position: absolute; left: 0; top: 0; transform-origin: 0 calc(-1 * var(--by)); }
+.spark {
+  position: absolute; left: 0; top: 0; display: block; width: var(--sz); height: var(--sz);
+  margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2); border-radius: 50%; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle, #fffdf6 0 22%, var(--core) 42%, var(--rim) 62%, transparent 72%);
+  box-shadow: 0 0 9px 3px var(--glow), 0 0 22px 7px var(--halo);
+}
+.spark.t-ash { --core: #f6efe4; --rim: rgba(232, 224, 212, 0.85); --glow: rgba(255, 246, 232, 0.75); --halo: rgba(220, 210, 200, 0.3); }
+.spark.t-amber { --core: #ffd59a; --rim: rgba(255, 170, 80, 0.85); --glow: rgba(255, 190, 110, 0.8); --halo: rgba(255, 140, 60, 0.35); }
+.spark.t-violet { --core: #ecd8ff; --rim: rgba(190, 130, 255, 0.85); --glow: rgba(200, 150, 255, 0.8); --halo: rgba(150, 90, 255, 0.35); }
+@keyframes spark-spiral {
+  0% { opacity: 0; translate: 0 0; scale: 0.4; }
+  10% { opacity: 1; }
+  25% { translate: var(--x1) var(--y1); scale: 1; }
+  50% { translate: var(--x2) var(--y2); }
+  75% { translate: var(--x3) var(--y3); }
+  100% { opacity: 1; translate: var(--tx) var(--ty); scale: 0.8; }
+}
+.smoke-bat.is-forming .spark { animation: spark-spiral var(--t) cubic-bezier(0.35, 0.1, 0.35, 1) var(--d) both; }
+/* Soft wisps trail the sparks and fade, so it still reads as smoke. */
+.smoke-bat .wisp {
+  position: absolute; left: 0; top: 0; display: block; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);
+  border-radius: 50%; opacity: 0; filter: blur(5px);
+  background: radial-gradient(circle, rgba(240, 230, 215, 0.35), rgba(255, 180, 100, 0.18) 45%, transparent 70%);
+}
+@keyframes wisp-rise { 0% { opacity: 0; translate: 0 0; scale: 0.5; } 20% { opacity: 0.8; } 60% { translate: var(--x1) var(--y1); } 100% { opacity: 0; translate: var(--x2) var(--y2); scale: 2.2; } }
+.smoke-bat.is-forming .wisp { animation: wisp-rise var(--t) ease-out var(--d) both; }
+/* Formed: the wings beat and the bat flies off toward the moon. */
+@keyframes smoke-wing-l { from { rotate: -18deg; } to { rotate: 28deg; } }
+@keyframes smoke-wing-r { from { rotate: 18deg; } to { rotate: -28deg; } }
+@keyframes smoke-bat-fly { 0% { translate: 0 0; scale: 1; opacity: 1; } 30% { translate: -6vw -6vh; } 100% { translate: -42vw -58vh; scale: 0.45; opacity: 0; } }
+.smoke-bat.is-flying { animation: smoke-bat-fly 2.4s cubic-bezier(0.45, 0, 0.75, 0.6) forwards; }
+.smoke-bat.is-flying .sb-wing.l { animation: smoke-wing-l 0.24s ease-in-out infinite alternate; }
+.smoke-bat.is-flying .sb-wing.r { animation: smoke-wing-r 0.24s ease-in-out infinite alternate; }
+
+/* ---------- The haunted mirror: shadowed handprints pressed from the other side ---------- */
+.handprint {
+  --ink: rgba(46, 0, 8, 0.8); --smear: rgba(120, 6, 20, 0.45);
+  position: absolute; z-index: 1; display: block; width: 66px; height: 88px; opacity: 0; pointer-events: none;
+  mix-blend-mode: multiply; filter: blur(0.6px);
+  background:
+    radial-gradient(ellipse 30% 25% at 50% 66%, var(--ink) 0 58%, var(--smear) 66%, transparent 74%),
+    radial-gradient(ellipse 7% 19% at 29% 31%, var(--ink) 0 58%, transparent 76%),
+    radial-gradient(ellipse 7% 22% at 42% 22%, var(--ink) 0 58%, transparent 76%),
+    radial-gradient(ellipse 7% 23% at 56% 20%, var(--ink) 0 58%, transparent 76%),
+    radial-gradient(ellipse 7% 19% at 69% 27%, var(--ink) 0 58%, transparent 76%),
+    radial-gradient(ellipse 8% 13% at 20% 60%, var(--ink) 0 58%, transparent 76%),
+    linear-gradient(180deg, var(--smear), transparent) 44% 92% / 3px 20% no-repeat,
+    linear-gradient(180deg, var(--smear), transparent) 58% 94% / 2px 16% no-repeat;
+}
+.handprint.h1 { left: 8%; top: 10%; rotate: -16deg; --o: 0.75; --delay: 1.2s; }
+.handprint.h2 { right: 7%; top: 44%; rotate: 21deg; scale: -1 1; --o: 0.6; --delay: 3.4s; }
+.handprint.h3 { left: 22%; bottom: 8%; rotate: 6deg; scale: 0.9; --o: 0.65; --delay: 5.6s; }
+.handprint.h4 { right: 26%; top: 22%; rotate: -8deg; scale: -0.7 0.7; --o: 0.45; --delay: 7.4s; }
+@keyframes hand-appear { 0% { opacity: 0; filter: blur(4px); } 60% { opacity: var(--o); filter: blur(1px); } 100% { opacity: var(--o); filter: blur(0.6px); } }
+.scene-mirror.is-visible .handprint { animation: hand-appear 2.4s ease-out var(--delay) forwards; }
+
+/* ---------- Step 7: the traveller rides the cat away ---------- */
+.scene-homeward .cat-big {
+  left: 50%; bottom: 7%; translate: -50% 0; width: clamp(180px, 24vw, 300px); aspect-ratio: 1.7;
+  background: none; clip-path: none; z-index: 3;
+}
+
+
+.cat-saddle { position: absolute; left: 44%; bottom: 52%; translate: -50% 0; z-index: 2; display: flex; justify-content: center; }
+.cat-saddle .player { width: clamp(50px, 6.5vw, 76px); }
+.cat-saddle .player::after { display: none; }
+@keyframes cat-ride-off { 0% { translate: -50% 0; } 12% { translate: calc(-50% - 2vw) 0; } 100% { translate: calc(-50% + 80vw) -1vh; } }
+.scene-homeward.cue-ride-off .cat-big { animation: cat-ride-off 2.6s cubic-bezier(0.55, 0, 0.85, 0.45) forwards, rumble 0.32s ease-in-out infinite alternate; }
+.scene-homeward.cue-skeleton .cat-big { opacity: 0; }
+@keyframes player-arrive { from { opacity: 0; translate: -6vw 0; } to { opacity: 1; translate: 0 0; } }
+.player.is-arriving { animation: player-arrive 0.9s ease both; }
+
+/* ---------- Hand on the gate of home ---------- */
+.gate-slot { position: absolute; z-index: 3; right: calc(12% + min(160px, 22vw) - 22px); bottom: 12%; display: flex; }
+.finale-slot { position: absolute; z-index: 5; right: calc(7% + min(300px, 38vw) + 6px); bottom: 11%; display: flex; }
+.finale-witch { right: 46%; }
+.player-arm {
+  position: absolute; left: 62%; top: 64%; z-index: 5; display: block; width: 0; height: 7px; border-radius: 4px;
+  background: linear-gradient(90deg, #3a2a40, #e8cdb4 75%); transform-origin: 0 50%; rotate: -10deg;
+  transition: width 0.9s ease, rotate 0.9s ease;
+}
+.player-hand { position: absolute; right: -7px; top: 50%; display: block; width: 13px; height: 12px; translate: 0 -50%; border-radius: 50% 55% 45% 45%; background: #f0d8c0; box-shadow: 0 0 6px rgba(255, 220, 180, 0.6); opacity: 0; transition: opacity 0.3s ease 0.6s; }
+.player.is-reaching .player-arm { width: 78%; rotate: -14deg; }
+.player.is-reaching .player-hand { opacity: 1; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .smoke-bat, .handprint { animation: none !important; }
+  .smoke-bat { display: none; }
+  .handprint { opacity: var(--o); }
+  .scene-homeward.cue-ride-off .cat-big { animation: none !important; opacity: 0; }
+  .player.is-arriving { animation: none !important; }
+  .player-arm, .player-hand { transition-duration: 1ms !important; }
+}
+
+/* ================= Local art: pictures, theme backdrops and clips ================= */
+/* Every picture sits over its CSS drawing; the drawing hides only once the picture has loaded. */
+
+/* ---------- Picture frames (data-art), feathered into the night ---------- */
+.art-frame { position: absolute; inset: 0; z-index: 0; display: block; pointer-events: none; }
+.art-img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.feather-soft .art-img {
+  -webkit-mask-image: radial-gradient(ellipse 54% 54% at 50% 50%, #000 66%, transparent 100%);
+  mask-image: radial-gradient(ellipse 54% 54% at 50% 50%, #000 66%, transparent 100%);
+}
+.feather-strong .art-img {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 42%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 42%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
+}
+/* A speaking character's box takes its picture's shape, so the mouth layer lands on the painted mouth. */
+.has-art[data-actor], .mentor-figure.has-art, .girl.has-art { aspect-ratio: var(--art-ratio); height: auto; }
+
+/* The drawn parts step aside for the picture. */
+.ghost-guide.has-art > :not(.art-frame):not(.ghost-shadow), .witch-figure.has-art > :not(.art-frame), .girl.has-art > :not(.art-frame), .owl.has-art > :not(.art-frame), .mentor-pumpkin.has-art > :not(.art-frame), .witch.has-art > :not(.art-frame), .cat.has-art > :not(.art-frame), .carriage.has-art > i, .chocolate-prop.has-art > svg, .player-chocolate.has-art > svg { display: none; }
+.owl.has-art, .mentor-pumpkin.has-art, .cat.has-art, .carriage.has-art { background: none; border-radius: 0; box-shadow: none; clip-path: none; }
+.owl.has-art::before, .owl.has-art::after, .mentor-pumpkin.has-art::before, .mentor-pumpkin.has-art::after,
+.witch.has-art::before, .witch.has-art::after, .cat.has-art::before, .cat.has-art::after { display: none; }
+.carriage.has-art { aspect-ratio: var(--art-ratio); }
+
+/* Sizes: the pictures carry more around the figure than the drawings did. */
+.witch-gate.has-art { width: clamp(170px, 23vw, 300px); }
+.owl.has-art { width: clamp(70px, 9vw, 112px); }
+.girl.has-art { left: 66%; top: -30%; width: 27%; }
+.mentor .mentor-figure.has-art { left: 0; width: 100%; }
+.mentor .mentor-pumpkin.has-art { animation: none; }
+.witch.has-art { width: clamp(80px, 10vw, 130px); aspect-ratio: var(--art-ratio); height: auto; }
+.cat.has-art { width: clamp(40px, 5.5vw, 62px); aspect-ratio: var(--art-ratio); }
+.chocolate-prop.has-art, .player-chocolate.has-art { aspect-ratio: var(--art-ratio); height: auto; }
+.chocolate-prop.has-art { width: 12%; }
+.player-chocolate.has-art { width: 30%; }
+
+/* ---------- The mouth layer on a picture ---------- */
+.art-mouth {
+  position: absolute; display: block; aspect-ratio: 1.7; translate: -50% -50%;
+  border-radius: 45% 45% 55% 55% / 40% 40% 60% 60%;
+  background: radial-gradient(ellipse at 50% 42%, #10020a 0 42%, #3e0b18 68%, rgba(40, 0, 10, 0) 100%);
+  mix-blend-mode: multiply; filter: blur(0.35px); opacity: 0;
+  transition: opacity 90ms ease, scale 85ms ease-out, border-radius 85ms ease-out;
+}
+.is-talking .art-mouth { opacity: 0.92; }
+.is-talking[data-viseme="rest"] .art-mouth, .is-talking[data-viseme="closed"] .art-mouth { opacity: 0.35; }
+/* The pumpkin has no lips: its carved grin brightens with each word instead. */
+.art-mouth.is-glow {
+  aspect-ratio: 2.6; border-radius: 50%; mix-blend-mode: screen; filter: blur(3px);
+  background: radial-gradient(ellipse, rgba(255, 226, 140, 0.95), rgba(255, 140, 30, 0.55) 46%, transparent 72%);
+}
+
+/* ---------- Multi-pose pictures: the black cat walks in, then sits ---------- */
+.cat-big.has-art { background: none; clip-path: none; }
+.cat-big .art-img { object-position: 50% 100%; }
+.cat-big.has-art .art-frame { opacity: 0; transition: opacity 0.45s ease; }
+.cat-big.has-art[data-pose="cat-walking"] .art-frame[data-art-key="cat-walking"],
+.cat-big.has-art[data-pose="cat-sitting"] .art-frame[data-art-key="cat-sitting"] { opacity: 1; }
+.scene-homeward.cue-cat:not(.cue-ride) .cat-big.has-art[data-pose="cat-walking"] { animation: cat-walk-in 2.2s ease-out both, cat-pad 0.45s ease-in-out infinite alternate; }
+@keyframes cat-walk-in { from { translate: calc(-50% - 42vw) 0; } to { translate: -50% 0; } }
+@keyframes cat-pad { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+
+/* ---------- Scene photographs (backdrops behind the actors) ---------- */
+.photo-bd {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-size: cover; background-position: center; opacity: 0; transition: opacity 1.6s ease;
+}
+.photo-bd.has-image { opacity: 1; }
+/* Step 2: the theme's road replaces the drawn sky, castle and trees; the signs, cats and pumpkins stay. */
+.pathway .photo-road { z-index: 3; animation: photo-drift 48s ease-in-out infinite alternate; }
+
+.scene-path.is-paused .photo-road { animation-play-state: paused; }
+@keyframes photo-drift { from { scale: 1.04; background-position: 46% 50%; } to { scale: 1.12; background-position: 54% 46%; } }
+/* Step 3: road while driving, the theme's castle on arrival, the witches' sky while she flies. */
+.scene-carriage.cue-drive .photo-road.has-image { animation: road-rush 5s ease-in both; }
+@keyframes road-rush { from { scale: 1; } to { scale: 1.18; } }
+.scene-carriage .photo-castle.has-image, .scene-carriage .photo-witch-sky.has-image { opacity: 0; }
+.scene-carriage:is(.cue-castle, .cue-arrive-castle) .photo-castle.has-image { opacity: 1; }
+.scene-carriage.cue-witch-fly .photo-witch-sky.has-image { opacity: 1; }
+.scene-carriage.cue-witch-fly.cue-companions-leave .photo-witch-sky.has-image { opacity: 0; }
+/* Step 4: the castle gate, then the halls once inside. */
+.scene-halls .photo-hall.has-image { opacity: 0; }
+.scene-halls.cue-halls .photo-hall.has-image { opacity: 1; }
+/* Step 7: the road home, the bat sky as he turns to smoke, then the gate of home. */
+.scene-homeward .photo-bats.has-image, .scene-homeward .photo-home.has-image { opacity: 0; }
+.scene-homeward.cue-smoke .photo-bats.has-image { opacity: 1; }
+.scene-homeward.cue-at-gate .photo-bats.has-image { opacity: 0; }
+.scene-homeward.cue-at-gate .photo-home.has-image { opacity: 1; }
+
+/* ---------- The gift room: the room's picture behind, the gift table close up in front ---------- */
+.room .room-photo { inset: 0; z-index: 3; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease; }
+.room .room-photo.has-image { opacity: 1; }
+.room .gift-table-photo {
+  left: 50%; bottom: 2%; z-index: 4; translate: -50% 0;
+  width: min(440px, 50vw); height: calc(11% + min(120px, 15vh) + 34px);
+}
+.gift-table-photo .art-img { object-fit: cover; object-position: 50% 62%; }
+.gift-table-photo .feather-strong .art-img, .gift-table-photo.has-art .art-img {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 50%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 50%, transparent 100%);
+}
+
+/* ---------- The mirror picture, with the writing on its glass ---------- */
+.mirror.has-art {
+  width: auto; height: min(64vh, 600px); max-width: 82vw; aspect-ratio: var(--art-ratio);
+  padding: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.mirror.has-art .mirror-glass {
+  position: absolute; inset: 14% 19% 17% 19%; height: auto;
+  border-radius: 46% 46% 6% 6% / 22% 22% 6% 6%;
+  background: radial-gradient(ellipse at 50% 45%, rgba(10, 12, 18, 0.15), rgba(6, 6, 10, 0.5));
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.75);
+}
+
+/* ---------- Avatars: the full figure, feathered, never cropped ---------- */
+.avatar-art.has-image {
+  background-size: contain; background-repeat: no-repeat; background-position: 50% 100%;
+  -webkit-mask-image: radial-gradient(ellipse 54% 56% at 50% 50%, #000 70%, transparent 100%);
+  mask-image: radial-gradient(ellipse 54% 56% at 50% 50%, #000 70%, transparent 100%);
+}
+.player .avatar-art.has-image { border: 0; border-radius: 0; }
+
+/* ---------- The ending banner on its patterned card ---------- */
+.complete-banner { isolation: isolate; }
+.banner-photo {
+  position: absolute; left: 50%; top: -14px; bottom: -14px; z-index: -1; width: min(820px, 94vw); translate: -50% 0;
+  border-radius: 20px; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease;
+  box-shadow: inset 0 0 0 999px rgba(8, 4, 12, 0.66), 0 0 40px rgba(0, 0, 0, 0.6);
+}
+.banner-photo.has-image { opacity: 1; }
+
+/* ---------- Clips: the starter backdrop and the walk home ---------- */
+.clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+.clip.is-playing { opacity: 1; }
+.starter-video { position: fixed; z-index: 0; }
+.starter-shade {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease;
+  background: radial-gradient(ellipse at 50% 42%, rgba(5, 3, 10, 0.2), rgba(5, 3, 10, 0.72) 75%);
+}
+.scene-choose:has(.starter-video.is-playing) .starter-shade { opacity: 1; }
+.scene-choose .choose-panel { position: relative; z-index: 1; }
+.escort-video { z-index: 0; }
+
+/* ---------- The carriage photo ---------- */
+/* The photo's horses face left; mirrored, they lead on the right, where the carriage drives and the girl sits. */
+.carriage.has-art { width: min(580px, 66vw); }
+.carriage > .art-frame .art-img { scale: -1 1; }
+/* The traveller's seat sits in the photo's big arched cabin window, as dark glass lit from inside. */
+
+
+
+
+/* ---------- With a photo behind, the ground is a soft shadow, not a black band ---------- */
+
+
+/* ---------- The black cat on the way home ---------- */
+.scene-homeward .cat-big.has-art { aspect-ratio: 1.25; }
+/* The pictured cat faces you, so the rider sits on the middle of its back. */
+.scene-homeward .cat-big.has-art .cat-saddle { left: 50%; bottom: 40%; z-index: 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .clip { display: none; }
+  .photo-bd, .scene-carriage.cue-drive .photo-road.has-image { animation: none !important; }
+  .scene-homeward.cue-cat .cat-big.has-art { animation: none !important; }
+}
+
+/* ======================================================================
+   Outdoor stage: the picture is the world.
+   Step 2, Step 3, Step 7, the finale and the ending stand in a 9:16 stage
+   (the shape of the pictures), so the whole picture shows, moon to road,
+   with `background-size: cover` and `background-position: bottom center`.
+   On a wide window the rest of the screen is filled with the same picture,
+   dimmed. For a full-bleed picture instead (cropping the top on wide
+   windows), set --stage-w to 100vw.
+   Nothing is drawn under or over the pictures: no ground band, house,
+   cat, skeleton, witch or carriage is drawn in CSS.
+   ====================================================================== */
+:root { --stage-w: min(100vw, calc(100dvh * 9 / 16)); --feet: 10%; }
+
+body .scene-path, body .scene-carriage, body .scene-homeward, body .scene-finale, body .scene-home {
+  width: var(--stage-w); margin-inline: auto;
+}
+
+/* ---------- The pictures ---------- */
+body .photo-bd {
+  position: absolute; inset: 0; z-index: auto; pointer-events: none; animation: none;
+  background-size: cover; background-position: bottom center; background-repeat: no-repeat;
+  opacity: 0; transition: opacity 1.6s ease;
+}
+body .photo-bd.has-image { opacity: 1; }
+/* The same picture, dimmed and enlarged, fills the screen beside the stage. */
+body .photo-bd.has-image::before {
+  content: ""; position: fixed; inset: -3%; z-index: -1; pointer-events: none;
+  background: inherit; background-size: cover; background-position: center;
+  filter: blur(14px) brightness(0.55) saturate(1.2);
+}
+body .pathway .photo-road, body .scene-carriage .photo-bd { z-index: auto; animation: none; }
+.scene-carriage.cue-drive .photo-road.has-image { animation: none; }
+
+.clip.escort-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: bottom center; z-index: auto; }
+
+/* ---------- Feet on the road: every character stands 10% up from the bottom ---------- */
+body .path-ui { bottom: var(--feet); }
+body .path-ui-inner { width: 100%; }
+body .companions { margin: 0 0 0 6%; }
+body .carriage-party { left: 3%; bottom: var(--feet); }
+body .scene-carriage .witch-gate { right: 3%; bottom: var(--feet); width: 50%; }
+body .scene-carriage .owl-gate { right: 24%; bottom: 52%; }
+body .scene-homeward .cat-big { left: 50%; bottom: var(--feet); width: 62%; aspect-ratio: 1 / 1; translate: -50% 0; }
+body .gate-slot { right: auto; left: 28%; bottom: var(--feet); }
+body .gate-target { position: absolute; left: 64%; bottom: var(--feet); width: 1px; height: 1px; }
+body .finale-slot { right: auto; left: 22%; bottom: var(--feet); }
+body .finale-witch { right: 3%; bottom: var(--feet); width: 52%; }
+body .home-path-slot { left: 50%; bottom: var(--feet); }
+body .layer-props { bottom: 24%; }
+body .skel-smoke { left: 50%; right: auto; bottom: 34%; }
+.ghost-guide { animation: ghost-bob 3.6s ease-in-out infinite alternate; }
+@keyframes ghost-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-4px) rotate(2deg); } }
+body .companions .ghost-guide, body .carriage-party .ghost-guide { margin-bottom: 0; }
+
+/* ---------- Step 3: the carriage is its picture; the girl sits on its driver's seat ---------- */
+body .scene-carriage .carriage { left: 2%; bottom: calc(var(--feet) - 5%); width: 96%; height: auto; aspect-ratio: 1081 / 658; background: none; box-shadow: none; border-radius: 0; }
+body .carriage .cabin { position: absolute; left: 19%; top: 39%; width: 11%; height: 25%; }
+body .carriage .cabin-seat { left: 50%; bottom: 0; }
+body .carriage .carriage-stem { position: absolute; left: 41%; top: 14%; width: 4%; height: 4%; }
+body .carriage.has-art .girl, body .carriage .girl { position: absolute; left: 51%; bottom: 36%; top: auto; width: 17%; height: auto; aspect-ratio: 295 / 427; animation: none; z-index: 3; }
+body .carriage.has-art .chocolate-prop, body .carriage .chocolate-prop { left: 66%; top: 40%; width: 8%; }
+
+/* ---------- Step 7: the cat, and the Ugly Man's clip ---------- */
+body .cat-big .cat-saddle { left: 50%; bottom: 44%; }
+body .scene-homeward.cue-cat:not(.cue-ride) .cat-big.has-art[data-pose="cat-walking"] { animation: cat-walk-in 2.2s ease-out both, cat-pad 0.45s ease-in-out infinite alternate; }
+@keyframes cat-walk-in { from { translate: calc(-50% - 60%) 0; } to { translate: -50% 0; } }
+
+/* ---------- The finale's door sits on the picture's door ---------- */
+body .door-prop { left: 50%; right: auto; bottom: auto; top: 43%; width: 8%; height: 10%; }
+
+/* ---------- The ending: the traveller walks up the path to the door, then the banner fills the screen ---------- */
+body .home-door-slot { left: 54%; bottom: auto; top: 49%; }
+body .home-door-slot .player { width: clamp(22px, 3vw, 34px); }
+body .scene-home .complete-banner {
+  position: fixed; inset: 0; z-index: 65; left: 0; right: 0; top: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+  opacity: 0; pointer-events: none; transition: opacity 2.2s ease;
+}
+body .scene-home.cue-banner .complete-banner { opacity: 1; }
+body .scene-home .banner-photo {
+  position: absolute; inset: 0; left: 0; top: 0; bottom: 0; width: 100%; translate: none; z-index: 0;
+  border-radius: 0; background-size: cover; background-position: center; background-repeat: no-repeat; opacity: 0; transition: opacity 1.2s ease;
+  box-shadow: inset 0 0 0 999px rgba(8, 4, 12, 0.55);
+}
+body .scene-home .banner-photo.has-image { opacity: 1; }
+body .scene-home .complete-banner .complete-title { position: relative; z-index: 1; max-width: 18ch; font-size: clamp(2rem, 1rem + 5vw, 4.6rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  body .scene-homeward.cue-cat .cat-big.has-art { animation: none !important; }
+  body .scene-home .complete-banner, body .scene-home .banner-photo { transition-duration: 1ms !important; }
+}
+
+/* ======================================================================
+   Step 5: a wide mirror, so the blood-red words can be read
+   Width is min(600px, 90vw), also capped so the whole mirror fits the
+   window's height with room for the Run Away button underneath.
+   ====================================================================== */
+body .scene-mirror { --mirror-w: min(600px, 90vw, calc((100dvh - 110px) * 499 / 700)); }
+body .scene-mirror .mirror-wrap { padding: 8px 8px 84px; }
+body .scene-mirror .mirror, body .scene-mirror .mirror.has-art { width: var(--mirror-w); max-width: none; height: auto; aspect-ratio: 499 / 700; }
+body .scene-mirror .mirror.has-art .mirror-glass { inset: 14% 12% 15% 12%; }
+body .scene-mirror .mirror-words { width: 100%; gap: calc(var(--mirror-w) * 0.014); }
+body .scene-mirror .blood-word {
+  font-size: calc(var(--mirror-w) * 0.062); line-height: 1.25; white-space: nowrap; letter-spacing: 0.02em;
+  color: #ff2347; -webkit-text-stroke: 1px #2a0208; paint-order: stroke fill;
+  text-shadow: 0 0 calc(var(--mirror-w) * 0.018) rgba(255, 36, 72, 0.85), 0 2px 0 #4a0410, 0 0 3px #000;
+}
+/* The handprints grow with the mirror and stay creepy. */
+body .scene-mirror .handprint { width: calc(var(--mirror-w) * 0.15); height: calc(var(--mirror-w) * 0.2); }
+
+/* ======================================================================
+   Step 2: real pumpkins line the road
+   ====================================================================== */
+.road-pumpkins { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.road-pumpkin { position: absolute; display: block; aspect-ratio: var(--art-ratio, 1); height: auto; filter: drop-shadow(0 0 10px rgba(255, 140, 40, 0.55)); }
+.road-pumpkin .art-frame { inset: 0; }
+.road-pumpkin .art-img { object-fit: contain; }
+.rp-1 { left: 10%; bottom: 5%; width: 14%; }
+.rp-2 { left: 40%; bottom: 8%; width: 10%; }
+.rp-3 { left: -2%; bottom: 3%; width: 15%; scale: -1 1; }
+.rp-4 { left: 58%; bottom: 3%; width: 13%; }
+.rp-5 { left: 76%; bottom: 7%; width: 11%; }
+.rp-6 { left: 86%; bottom: 2%; width: 16%; scale: -1 1; }
+.rp-7 { left: 26%; bottom: 2%; width: 8%; }
+.road-pumpkin.has-art { animation: pumpkin-glow-road 3.4s ease-in-out infinite alternate; }
+.rp-2.has-art { animation-delay: -0.8s; } .rp-4.has-art { animation-delay: -1.6s; } .rp-6.has-art { animation-delay: -2.4s; }
+@keyframes pumpkin-glow-road { from { filter: drop-shadow(0 0 6px rgba(255, 130, 30, 0.4)); } to { filter: drop-shadow(0 0 16px rgba(255, 170, 60, 0.8)); } }
+@media (prefers-reduced-motion: reduce) { .road-pumpkin.has-art { animation: none; } }
+
+/* ======================================================================
+   The player is a person standing on the road
+   The avatar pictures are transparent PNGs. They are drawn with
+   background-size: contain and background-repeat: no-repeat, anchored at
+   the bottom so the feet sit on the road, with no box, border, rounded
+   corner, fill or fade around them. The box takes the picture's own
+   shape, and its height is set by the window (about a fifth of the stage),
+   so she reads as a person, not an icon.
+   ====================================================================== */
+:root { --player-w: clamp(104px, 16dvh, 170px); }
+body .player { width: var(--player-w); }
+body .player .player-art.avatar-art {
+  background-color: transparent; background-repeat: no-repeat; background-size: contain; background-position: 50% 100%;
+  border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+  -webkit-mask-image: none; mask-image: none;
+  filter: drop-shadow(0 0 5px var(--accent-soft)) drop-shadow(0 5px 6px rgba(0, 0, 0, 0.6));
+  transform-origin: 50% 100%;
+}
+body .player .player-art.avatar-art.has-image { width: 100%; height: auto; aspect-ratio: var(--art-ratio, 0.6); }
+/* The same for the choice cards in Step 1: whole figure, no fade at the feet. */
+.avatar-art.has-image { -webkit-mask-image: none; mask-image: none; background-repeat: no-repeat; background-size: contain; background-position: 50% 100%; }
+
+/* Smaller where she sits or is far away, sized from the stage so she keeps her shape */
+body .carriage .cabin-seat .player { width: calc(var(--stage-w) * 0.075); }
+body .cat-saddle .player { width: calc(var(--stage-w) * 0.12); }
+body .home-door-slot .player { width: calc(var(--stage-w) * 0.05); }
+/* Her reaching arm starts at the shoulder of a tall figure */
+body .player-arm { top: 44%; left: 58%; }
+
+/* ======================================================================
+   Road pumpkins use spooky_pumpkin.jpeg (a portrait JPEG on a dark background).
+   Each one is cropped to the pumpkin (the middle 70% of the picture), feathered
+   at the edges, and the whole group is blended into the road with `screen`, so
+   the dark background drops away and the carved glow and the orange body stay.
+   ====================================================================== */
+.road-pumpkins { mix-blend-mode: screen; }
+.road-pumpkin { aspect-ratio: 1 / 1.05; }
+.road-pumpkin .art-frame { overflow: hidden; }
+.road-pumpkin .art-img { object-fit: cover; object-position: 50% 55%; }
+
+/* ---------- Switch app: a tiny pill beside the CC and Sound controls ---------- */
+.app-switch-pill {
+  position: relative; align-self: center; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid var(--glass-edge); background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--text-muted); font: 600 11px/1 inherit; font-family: inherit; letter-spacing: 0.05em; text-decoration: none; opacity: 0.8;
+}
+.app-switch-pill svg { width: 12px; height: 12px; }
+.app-switch-pill::after { content: ""; position: absolute; inset: -9px -2px; } /* a 44px-tall hit area around the small pill */
+.app-switch-pill:hover, .app-switch-pill:focus-visible { opacity: 1; color: var(--text); border-color: var(--accent-soft); }
+.app-switch-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 420px) { .app-switch-text { display: none; } .app-switch-pill { padding: 3px 7px; } }
+
+/* ======================================================================
+   Widescreen stage and the road to the castle
+   The outdoor scenes keep the portrait picture at full height (100vh),
+   centred, so the moon and the road are never cropped. On a wider window
+   its left and right edges dissolve through a wide, eased feather into a
+   dark fog that fills the whole screen, so no hard vertical edge shows.
+   ====================================================================== */
+body :is(.scene-path, .scene-carriage, .scene-homeward, .scene-finale, .scene-home)::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 92%, rgba(88, 96, 140, 0.30), transparent 72%),
+    radial-gradient(ellipse 52% 42% at 12% 36%, rgba(46, 58, 104, 0.34), transparent 74%),
+    radial-gradient(ellipse 52% 42% at 88% 30%, rgba(62, 46, 98, 0.30), transparent 74%),
+    radial-gradient(ellipse 70% 30% at 50% 4%, rgba(120, 40, 50, 0.16), transparent 70%),
+    linear-gradient(180deg, #04050b 0%, #0a0d1b 52%, #06070f 100%);
+}
+/* The blurred copy of the picture that used to fill the sides is replaced by the fog above. */
+body :is(.scene-path, .scene-carriage, .scene-homeward, .scene-finale, .scene-home) .photo-bd.has-image::before { content: none; }
+@media (min-aspect-ratio: 9 / 16) {
+  body :is(.scene-path, .scene-carriage, .scene-homeward, .scene-finale, .scene-home) :is(.photo-bd, .clip.escort-video, .horror-vignette) {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.10) 4%, rgba(0, 0, 0, 0.32) 8%, rgba(0, 0, 0, 0.62) 13%, rgba(0, 0, 0, 0.88) 18%, #000 24%, #000 76%, rgba(0, 0, 0, 0.88) 82%, rgba(0, 0, 0, 0.62) 87%, rgba(0, 0, 0, 0.32) 92%, rgba(0, 0, 0, 0.10) 96%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.10) 4%, rgba(0, 0, 0, 0.32) 8%, rgba(0, 0, 0, 0.62) 13%, rgba(0, 0, 0, 0.88) 18%, #000 24%, #000 76%, rgba(0, 0, 0, 0.88) 82%, rgba(0, 0, 0, 0.62) 87%, rgba(0, 0, 0, 0.32) 92%, rgba(0, 0, 0, 0.10) 96%, transparent 100%);
+  }
+}
+
+/* ---------- The carriage stands on the road ---------- */
+body .scene-carriage .carriage { isolation: isolate; }
+/* A soft, dark contact shadow under the wheels. */
+body .scene-carriage .carriage::before {
+  content: ""; position: absolute; left: 4%; right: 4%; bottom: -2%; height: 11%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.5) 46%, rgba(0, 0, 0, 0) 74%);
+  filter: blur(3px);
+}
+/* While it drives, the wheels roll over the ground: a 2 to 3 px bounce, never a float. */
+body .scene-carriage.cue-drive .carriage { animation: carriage-roll 0.56s ease-in-out infinite; }
+body .scene-carriage.cue-drive .carriage::before { animation: carriage-shadow 0.56s ease-in-out infinite; }
+body .scene-carriage.cue-arrive-castle .carriage, body .scene-carriage.cue-arrive-castle .carriage::before { animation: none; }
+@keyframes carriage-roll {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  22% { transform: translateY(-2.5px) rotate(-0.12deg); }
+  50% { transform: translateY(0) rotate(0deg); }
+  76% { transform: translateY(-1.5px) rotate(0.12deg); }
+}
+@keyframes carriage-shadow {
+  0%, 100% { transform: translateY(0) scaleX(1); opacity: 1; }
+  22% { transform: translateY(2.5px) scaleX(0.97); opacity: 0.85; }
+  50% { transform: translateY(0) scaleX(1); opacity: 1; }
+  76% { transform: translateY(1.5px) scaleX(0.98); opacity: 0.92; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .scene-carriage.cue-drive .carriage, body .scene-carriage.cue-drive .carriage::before { animation: none; }
+}
+
+/* ======================================================================
+   Full-bleed backgrounds
+   Every scene picture now fills the whole browser window (100vw by 100vh)
+   edge to edge: `cover`, centred, anchored at 22% from the top. The actors
+   keep their centred column and stand 8% up from the bottom edge.
+   These pictures are portrait, so on a landscape monitor `cover` shows a
+   horizontal band of them; --bg-y moves that band up (0%) or down (100%).
+   ====================================================================== */
+:root { --feet: 8%; --bg-y: 22%; }
+.photo-bd, .clip.escort-video { background-size: cover; background-position: center var(--bg-y); object-fit: cover; object-position: center var(--bg-y); }
+body :is(.scene-path, .scene-carriage, .scene-homeward, .scene-finale, .scene-home) :is(.photo-bd, .clip.escort-video, .horror-vignette) {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+  -webkit-mask-image: none; mask-image: none;
+}
+body :is(.scene-path, .scene-carriage, .scene-homeward, .scene-finale, .scene-home) .photo-bd { background-size: cover; background-position: center var(--bg-y); }
+body .scene-carriage .carriage { bottom: calc(var(--feet) - 2%); }
+
+/* Atmosphere layers fill the window too, so no lighter strip marks the old stage edges. */
+body .scene-path :is(.layer-mist, .layer-props, .frost, .leaves, .sky-flyers) { position: fixed; left: 0; right: 0; width: 100vw; }
+body .scene-path :is(.frost, .leaves, .sky-flyers) { top: 0; bottom: 0; height: 100vh; height: 100dvh; }

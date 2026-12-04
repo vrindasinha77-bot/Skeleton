@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Phantom Peace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nosifer&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="veil" aria-hidden="true"></div>
+
+  <div class="corner-controls">
+    <!-- Switch app: a tiny link to the flight desk on this same server. Its hit area is padded to 44px in CSS. -->
+    <a class="app-switch-pill" href="/flight/ui" aria-label="Switch app: open BookMyFlight" title="Switch app: BookMyFlight">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M3 17.5 29 5 21 27l-5.2-7.6L11 24l1.2-7.4z" fill="currentColor"/></svg>
+      <span class="app-switch-text">BookMyFlight</span>
+    </a>
+    <button id="cc-toggle" class="audio-toggle cc-toggle" type="button" aria-pressed="false" aria-label="Captions off. Activate to show captions.">
+      <span class="cc-mark" aria-hidden="true">CC</span>
+    </button>
+    <button id="audio-toggle" class="audio-toggle" type="button" aria-pressed="false" aria-label="Sound off. Activate to turn music and voices on.">
+      <span class="audio-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="audio-text">
+        <span class="audio-label">Sound off</span>
+        <span class="audio-note" hidden>music unavailable</span>
+      </span>
+    </button>
+  </div>
+  <!-- Music: an MP3 if present, else a Web Audio score (horror drone/wind/chimes, warm pad). -->
+  <audio id="bg-horror-music" src="assets/audio/horror-bg.mp3" loop preload="none"></audio>
+  <audio id="bg-warm-music" src="assets/audio/warm-bg.mp3" loop preload="none"></audio>
+  <!-- The two laughs, each with a synthesized fallback if its file is missing. -->
+  <audio id="witch-laugh-audio" src="assets/audio/freesound_community-witch-laugh-95203.mp3" preload="auto"></audio>
+  <audio id="ugly-man-laugh-audio" src="assets/audio/audiovisuaiseu-spooky-wizard-laugh-02-253265%20(1).mp3" preload="auto"></audio>
+
+  <!-- Voice-first: characters only speak. Screen readers get every line here;
+       the caption strip shows only when captions are on or sound is off. -->
+  <p id="sr-live" class="visually-hidden" aria-live="polite"></p>
+  <p id="captions" class="captions" aria-hidden="true" hidden><span class="caption-speaker"></span><span class="caption-text"></span></p>
+
+  <main id="stage">
+
+    <!-- STEP 1: Choose -->
+    <section class="scene scene-choose is-visible" data-step="STEP_1" aria-labelledby="step1-title">
+      <!-- A looping, muted backdrop; shown only while it plays, so the dark CSS night stays if it cannot. -->
+      <video class="clip starter-video" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+        <source src="assets/starter-animation.mp4" type="video/mp4">
+      </video>
+      <div class="starter-shade" aria-hidden="true"></div>
+      <div class="choose-panel glass">
+        <p class="eyebrow">A gentle haunting</p>
+        <h1 id="step1-title" class="scene-title" tabindex="-1">Phantom Peace</h1>
+        <p class="lede">Before the path opens, tell the night who you are.</p>
+
+        <div class="field">
+          <label class="field-label" for="user-name">Your name</label>
+          <input id="user-name" class="text-input" type="text" autocomplete="given-name" spellcheck="false" aria-describedby="name-help name-error">
+          <p id="name-help" class="hint">1 to 24 letters and spaces.</p>
+          <p id="name-error" class="field-error" aria-live="polite"></p>
+        </div>
+
+        <h2 id="theme-label" class="group-title">Choose the world's aesthetic</h2>
+        <div id="theme-group" class="theme-grid" role="radiogroup" aria-labelledby="theme-label">
+          <button type="button" class="choice theme-option" role="radio" aria-checked="false" data-value="Crimson Moon">
+            <span class="swatch swatch-crimson-moon" aria-hidden="true"><i></i></span>
+            <span class="choice-name">Crimson Moon</span>
+          </button>
+          <button type="button" class="choice theme-option" role="radio" aria-checked="false" data-value="Twilight Mist">
+            <span class="swatch swatch-twilight-mist" aria-hidden="true"><i></i></span>
+            <span class="choice-name">Twilight Mist</span>
+          </button>
+          <button type="button" class="choice theme-option" role="radio" aria-checked="false" data-value="Candlelit Crypt">
+            <span class="swatch swatch-candlelit-crypt" aria-hidden="true"><i></i></span>
+            <span class="choice-name">Candlelit Crypt</span>
+          </button>
+          <button type="button" class="choice theme-option" role="radio" aria-checked="false" data-value="Obsidian Forest">
+            <span class="swatch swatch-obsidian-forest" aria-hidden="true"><i></i></span>
+            <span class="choice-name">Obsidian Forest</span>
+          </button>
+          <button type="button" class="choice theme-option" role="radio" aria-checked="false" data-value="Frostbitten Graveyard">
+            <span class="swatch swatch-frostbitten-graveyard" aria-hidden="true"><i></i></span>
+            <span class="choice-name">Frostbitten Graveyard</span>
+          </button>
+        </div>
+
+        <h2 id="avatar-label" class="group-title">Choose your character</h2>
+        <p id="avatar-hint" class="hint">This is you, the traveller, for the whole story. Your guides come later.</p>
+        <div id="avatar-group" class="avatar-grid" role="radiogroup" aria-labelledby="avatar-label" aria-describedby="avatar-hint">
+          <button type="button" class="choice avatar-option" role="radio" aria-checked="false" data-value="Cute Girl">
+            <span class="avatar-art art-girl optional-image" data-img="assets/avatar-girl.png" role="img" aria-label="Cute Girl: a small girl in a black witch hat"><i class="a-body"></i><i class="a-head"></i><i class="a-extra"></i></span>
+            <span class="choice-name">Cute Girl</span>
+          </button>
+          <button type="button" class="choice avatar-option" role="radio" aria-checked="false" data-value="Spooky Woman">
+            <span class="avatar-art art-woman optional-image" data-img="assets/avatar-woman.png" role="img" aria-label="Spooky Woman: a pale woman with long dark hair"><i class="a-body"></i><i class="a-extra"></i><i class="a-head"></i></span>
+            <span class="choice-name">Spooky Woman</span>
+          </button>
+          <button type="button" class="choice avatar-option" role="radio" aria-checked="false" data-value="Old Uncle">
+            <span class="avatar-art art-uncle optional-image" data-img="assets/avatar-uncle.png" role="img" aria-label="Old Uncle: a bald old man with round glasses"><i class="a-body"></i><i class="a-head"></i><i class="a-extra"></i></span>
+            <span class="choice-name">Old Uncle</span>
+          </button>
+          <button type="button" class="choice avatar-option" role="radio" aria-checked="false" data-value="Old Aunt">
+            <span class="avatar-art art-aunt optional-image" data-img="assets/avatar-aunt.png" role="img" aria-label="Old Aunt: an old woman with a grey bun and a shawl"><i class="a-body"></i><i class="a-head"></i><i class="a-extra"></i></span>
+            <span class="choice-name">Old Aunt</span>
+          </button>
+        </div>
+
+        <div class="actions">
+          <button id="step1-continue" class="button primary" type="button" disabled>Enter the night</button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- STEP 2: The Pathway (voice only) -->
+    <section class="scene scene-path" data-step="STEP_2" aria-labelledby="step2-title" hidden>
+      <h2 id="step2-title" class="visually-hidden" tabindex="-1">The Pathway</h2>
+      <div class="pathway" aria-hidden="true">
+        <!-- The theme's road picture is the whole backdrop. Nothing is drawn under or over it. -->
+        <div class="photo-bd photo-road" data-theme-photo="road"></div>
+
+        <div class="sky-flyers">
+          <span class="flight flight-witch"><span class="witch" data-art="flying-witch"></span></span>
+        </div>
+
+        <div class="layer layer-props"><div class="strip"><div class="tile">
+          <span class="cat c-1" data-art="cat-sitting"></span>
+          <span class="board b-1"><span class="board-text">Turn back</span></span>
+          <span class="cat c-2" data-art="cat-sitting"></span>
+          <span class="board b-2"><span class="board-text">Lost souls this way</span></span>
+          <span class="board b-3"><span class="board-text">Abandon hope</span></span>
+        </div></div></div>
+
+        <!-- Real pumpkins (assets/spooky_pumpkin.jpeg) scattered along the bottom of the road. Nothing is drawn if the file is missing. -->
+        <div class="road-pumpkins">
+          <span class="road-pumpkin rp-1" data-art="road-pumpkin"></span>
+          <span class="road-pumpkin rp-2" data-art="road-pumpkin"></span>
+          <span class="road-pumpkin rp-3" data-art="road-pumpkin"></span>
+          <span class="road-pumpkin rp-4" data-art="road-pumpkin"></span>
+          <span class="road-pumpkin rp-5" data-art="road-pumpkin"></span>
+          <span class="road-pumpkin rp-6" data-art="road-pumpkin"></span>
+          <span class="road-pumpkin rp-7" data-art="road-pumpkin"></span>
+        </div>
+
+        <div class="leaves">
+          <span class="leaf l-1"></span><span class="leaf l-2"></span><span class="leaf l-3"></span><span class="leaf l-4"></span><span class="leaf l-5"></span>
+          <span class="leaf l-6"></span><span class="leaf l-7"></span><span class="leaf l-8"></span><span class="leaf l-9"></span><span class="leaf l-10"></span>
+        </div>
+
+        <div class="layer layer-mist"><div class="strip"><div class="tile"></div></div></div>
+        <div class="frost"></div>
+        <div class="horror-vignette"></div>
+      </div>
+
+      <div class="path-ui">
+        <div class="path-ui-inner">
+          <div class="companions">
+            <div class="player-slot"></div>
+            <div class="ghost-guide" data-actor="ghost" data-art="ghost" role="img" aria-label="The little white ghost, drifting close beside you">
+              <i class="ghost-arm l"></i><i class="ghost-arm r"></i>
+              <span class="ghost-body"><i class="ghost-eye l"></i><i class="ghost-eye r"></i><i class="ghost-blush l"></i><i class="ghost-blush r"></i><i class="ghost-mouth mouth"></i></span>
+              <span class="ghost-shadow"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: The Pumpkin Carriage -->
+    <section class="scene scene-cine scene-carriage" data-step="STEP_3" aria-labelledby="step3-title" hidden>
+      <h2 id="step3-title" class="chapter" tabindex="-1">III &middot; The Pumpkin Carriage</h2>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="photo-bd photo-road" data-theme-photo="road"></div>
+        <div class="photo-bd photo-castle" data-theme-photo="castle"></div>
+        <div class="photo-bd photo-witch-sky optional-image" data-img="assets/flyingWitches.jpeg"></div>
+        <div class="horror-vignette"></div>
+      </div>
+      <div class="cine-stage">
+        <div class="actor carriage art-carriage" data-art="carriage">
+          <!-- The carriage is the picture alone. These two are invisible anchors: the traveller's seat in the cabin window, and the roof the ghost hovers over. -->
+          <span class="cabin" aria-hidden="true"><span class="cabin-seat"></span></span>
+          <i class="carriage-stem" aria-hidden="true"></i>
+          <!-- The girl is her picture, sitting on the carriage's driver's seat. -->
+          <span class="girl" data-actor="girl" data-art="girl" aria-hidden="true"></span>
+          <button type="button" class="chocolate-prop" data-gate="chocolate" data-art="chocolate" aria-label="Take the chocolate from the little girl's hand" disabled>
+            <svg viewBox="0 0 48 30" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fff1b8"/><stop offset="0.45" stop-color="#e0a83a"/><stop offset="1" stop-color="#8a5a12"/>
+                </linearGradient>
+              </defs>
+              <path d="M2 9 L9 15 L2 21 Z" fill="url(#foil)"/>
+              <path d="M46 9 L39 15 L46 21 Z" fill="url(#foil)"/>
+              <rect x="9" y="6" width="30" height="18" rx="4" fill="url(#foil)"/>
+              <rect x="13" y="10" width="22" height="10" rx="2" fill="#5a3010" opacity="0.55"/>
+              <path d="M12 8 Q24 4 36 8" stroke="#fffbe6" stroke-width="1.4" fill="none" opacity="0.8"/>
+            </svg>
+          </button>
+        </div>
+        <div class="actor owl owl-gate" data-actor="owl" data-art="owl" aria-hidden="true"><i class="owl-wing l"></i><i class="owl-wing r"></i><i class="owl-eye l"></i><i class="owl-eye r"></i><i class="owl-beak mouth"></i></div>
+        <div class="actor witch-figure witch-gate" data-actor="witch" data-art="witch" aria-hidden="true"></div>
+        <div class="actor sky-witch" aria-hidden="true"><span class="witch" data-art="flying-witch"></span></div>
+      </div>      <div class="carriage-party">
+        <div class="player-slot"></div>
+        <div class="ghost-guide mini-ghost" data-actor="ghost" data-art="ghost" role="img" aria-label="The little white ghost, hovering beside the carriage">
+          <i class="ghost-arm l"></i><i class="ghost-arm r"></i>
+          <span class="ghost-body"><i class="ghost-eye l"></i><i class="ghost-eye r"></i><i class="ghost-blush l"></i><i class="ghost-blush r"></i><i class="ghost-mouth mouth"></i></span>
+          <span class="ghost-shadow"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: The Castle of Gifts -->
+    <section class="scene scene-cine scene-halls" data-step="STEP_4" aria-labelledby="step4-title" hidden>
+      <h2 id="step4-title" class="chapter" tabindex="-1">IV &middot; The Castle of Gifts</h2>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="kb bd-halls">
+          <span class="arch a-1"></span><span class="arch a-2"></span><span class="arch a-3"></span>
+          <span class="lamp lamp-1"></span><span class="lamp lamp-2"></span>
+          <div class="candles"><span class="candle-lit"><i class="flame"></i></span><span class="candle-lit"><i class="flame"></i></span><span class="candle-lit"><i class="flame"></i></span><span class="candle-lit"><i class="flame"></i></span><span class="candle-lit"><i class="flame"></i></span><span class="candle-lit"><i class="flame"></i></span><span class="candle-lit"><i class="flame"></i></span></div>
+          <div class="gate-bars"></div>
+        </div>
+        <div class="photo-bd photo-gate optional-image" data-img="assets/castle_gate.jpeg"></div>
+        <div class="photo-bd photo-hall optional-image" data-img="assets/castle_hall.jpeg"></div>
+        <div class="horror-vignette"></div>
+      </div>
+      <div class="cine-stage" aria-hidden="true">
+        <div class="actor owl owl-guide" data-actor="owl" data-art="owl"><i class="owl-wing l"></i><i class="owl-wing r"></i><i class="owl-eye l"></i><i class="owl-eye r"></i><i class="owl-beak mouth"></i></div>
+      </div>
+      <div class="gift-room" hidden>
+        <!-- A warm, lived-in room. The wrapped gifts wait on the wooden table. -->
+        <div class="room" aria-hidden="true">
+          <div class="room-wall"></div>
+          <div class="room-window"><i class="window-pane"></i><i class="curtain l"></i><i class="curtain r"></i><i class="window-sill"></i></div>
+          <div class="room-frame"></div>
+          <div class="room-floor"></div>
+          <div class="room-rug"></div>
+          <div class="room-bed"><i class="bed-head"></i><i class="bed-frame"></i><i class="bed-mattress"></i><i class="bed-blanket"></i><i class="bed-pillow p1"></i><i class="bed-pillow p2"></i><i class="bed-leg l"></i><i class="bed-leg r"></i></div>
+          <div class="room-sofa"><i class="sofa-back"></i><i class="sofa-seat"></i><i class="sofa-cushion c1"></i><i class="sofa-cushion c2"></i><i class="sofa-arm l"></i><i class="sofa-arm r"></i><i class="sofa-leg l"></i><i class="sofa-leg r"></i></div>
+          <div class="room-lamp"><i class="lamp-glow"></i><i class="lamp-shade"></i><i class="lamp-pole"></i><i class="lamp-base"></i></div>
+          <div class="room-chair rc-l"><i class="rc-back"></i><i class="rc-seat"></i><i class="rc-leg l"></i><i class="rc-leg r"></i></div>
+          <div class="room-chair rc-r"><i class="rc-back"></i><i class="rc-seat"></i><i class="rc-leg l"></i><i class="rc-leg r"></i></div>
+          <div class="room-table"><i class="rt-cloth"></i><i class="rt-top"></i><i class="rt-leg l"></i><i class="rt-leg r"></i></div>
+          <!-- The room's picture, then the gift table close up in front of it, under the gifts. -->
+          <div class="room-photo optional-image" data-img="assets/gift_room.jpeg"></div>
+          <div class="gift-table-photo" data-art="gift-table"></div>
+        </div>
+        <p id="gift-hint" class="visually-hidden">Take what calls to you, at least one. It stays with you until the very end.</p>
+        <div class="gift-grid" role="group" aria-label="Wrapped gifts on the table" aria-describedby="gift-hint">
+          <button type="button" class="gift" data-gate="gift" aria-pressed="false" data-gift="Teddy Bear"><span class="gift-icon" aria-hidden="true">&#x1F9F8;</span><span class="gift-box" aria-hidden="true"><i class="gift-lid"></i><i class="gift-ribbon"></i><i class="gift-bow"></i></span><span class="gift-name">Teddy Bear</span></button>
+          <button type="button" class="gift" data-gate="gift" aria-pressed="false" data-gift="Book"><span class="gift-icon" aria-hidden="true">&#x1F4D6;</span><span class="gift-box" aria-hidden="true"><i class="gift-lid"></i><i class="gift-ribbon"></i><i class="gift-bow"></i></span><span class="gift-name">Book</span></button>
+          <button type="button" class="gift" data-gate="gift" aria-pressed="false" data-gift="Rose"><span class="gift-icon" aria-hidden="true">&#x1F339;</span><span class="gift-box" aria-hidden="true"><i class="gift-lid"></i><i class="gift-ribbon"></i><i class="gift-bow"></i></span><span class="gift-name">Rose</span></button>
+        </div>
+        <p class="gift-count visually-hidden" aria-live="polite"></p>
+        <div class="player-slot-alt"></div>
+        <div class="actions"><button id="gifts-continue" class="button primary" data-gate="gifts-continue" type="button" disabled>Carry them onward</button></div>
+      </div>
+      <div class="path-ui"><div class="path-ui-inner">
+        <div class="companions"><div class="player-slot"></div></div>
+      </div></div>
+    </section>
+
+    <!-- STEP 5: The Mirror -->
+    <section class="scene scene-cine scene-mirror" data-step="STEP_5" aria-labelledby="step5-title" hidden>
+      <h2 id="step5-title" class="chapter" tabindex="-1">V &middot; The Mirror</h2>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="kb bd-corridor"><span class="candle-lit cl"><i class="flame"></i></span><span class="candle-lit cr"><i class="flame"></i></span></div>
+        <div class="photo-bd photo-corridor optional-image" data-img="assets/flying_background_ghosts.jpeg"></div>
+        <div class="horror-vignette"></div>
+      </div>
+      <div class="mirror-wrap">
+        <div class="mirror" data-art="mirror">
+          <div class="mirror-glass"><span class="handprint h1" aria-hidden="true"></span><span class="handprint h2" aria-hidden="true"></span><span class="handprint h3" aria-hidden="true"></span><span class="handprint h4" aria-hidden="true"></span><ul class="mirror-words" aria-live="polite" aria-label="Words written on the mirror"></ul></div>
+        </div>
+      </div>
+      <div class="mirror-player"><div class="player-slot"></div></div>
+      <div class="mirror-actions"><button class="button primary run-away" data-gate="run-away" type="button" hidden>Run Away</button></div>
+      <div class="flash" aria-hidden="true"></div>
+    </section>
+
+    <!-- STEP 6: The Crooked Table (consolation) -->
+    <section class="scene scene-cine scene-table" data-step="STEP_6" aria-labelledby="step6-title" hidden>
+      <h2 id="step6-title" class="chapter" tabindex="-1">VI &middot; The Crooked Table</h2>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="kb bd-chamber"><span class="stone-wall"></span><span class="chamber-window"></span></div>
+        <div class="photo-bd photo-chamber optional-image" data-img="assets/crooked_tableChait_setUp.jpeg"></div>
+        <div class="warm-light"></div>
+        <div class="horror-vignette"></div>
+      </div>
+      <div class="table-stage">
+        <div class="table-entry player-slot"></div>
+        <div class="chair chair-user" aria-hidden="true"><i class="chair-back"></i><i class="chair-rail"></i><i class="chair-seat"></i><i class="chair-leg l"></i><i class="chair-leg r"></i></div>
+        <div class="seat-slot seat-user"></div>
+        <div class="chair chair-mentor" aria-hidden="true"><i class="chair-back"></i><i class="chair-rail"></i><i class="chair-seat"></i><i class="chair-leg l"></i><i class="chair-leg r"></i></div>
+        <div class="wood-table" aria-hidden="true">
+          <i class="table-top"></i><i class="table-apron"></i><i class="table-leg l"></i><i class="table-leg r"></i><i class="table-leg bl"></i><i class="table-leg br"></i>
+          <span class="candle-lit table-candle"><i class="flame"></i></span>
+          <span class="verse-ref"></span>
+        </div>
+        <div id="mentor-group" class="mentor-ring" role="radiogroup" aria-labelledby="mentor-label">
+          <p id="mentor-label" class="visually-hidden">Choose who will sit with you at the table</p>
+          <button type="button" data-gate="mentor" class="mentor m-witch" role="radio" aria-checked="false" data-value="Witch" data-actor="mentor" data-mentor="Witch" aria-label="The Witch">
+            <span class="witch-figure mentor-figure" data-art="witch" aria-hidden="true"></span>
+          </button>
+          <button type="button" data-gate="mentor" class="mentor m-batghost" role="radio" aria-checked="false" data-value="Bat-Ghost" data-actor="mentor" data-mentor="Bat-Ghost" aria-label="The Bat-Ghost">
+            <span class="batghost-figure mentor-figure" aria-hidden="true">
+              <i class="bat-wing l"></i><i class="bat-wing r"></i>
+              <span class="ghost-body"><i class="ghost-eye l"></i><i class="ghost-eye r"></i><i class="ghost-mouth mouth"></i></span>
+            </span>
+          </button>
+          <button type="button" data-gate="mentor" class="mentor m-pumpkin" role="radio" aria-checked="false" data-value="Scary Pumpkin" data-actor="mentor" data-mentor="Scary Pumpkin" aria-label="The Scary Pumpkin">
+            <span class="pumpkin mentor-figure mentor-pumpkin" data-art="pumpkin" aria-hidden="true"><i class="eye l"></i><i class="eye r"></i><i class="mouth pumpkin-jaw"></i></span>
+          </button>
+          <button type="button" data-gate="mentor" class="mentor m-ghost" role="radio" aria-checked="false" data-value="Little White Ghost" data-actor="mentor" data-mentor="Little White Ghost" aria-label="The Little White Ghost">
+            <span class="ghost-guide mentor-figure" data-art="ghost" aria-hidden="true">
+              <i class="ghost-arm l"></i><i class="ghost-arm r"></i>
+              <span class="ghost-body"><i class="ghost-eye l"></i><i class="ghost-eye r"></i><i class="ghost-blush l"></i><i class="ghost-blush r"></i><i class="ghost-mouth mouth"></i></span>
+            </span>
+          </button>
+        </div>
+      </div>
+      <div class="counsel-bar" hidden>
+        <form id="counsel-form" class="counsel-form" novalidate>
+          <button id="mic-button" class="mic-button" type="button" aria-pressed="false" aria-label="Speak your burden aloud">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <label class="visually-hidden" for="counsel-input">What weighs on you tonight?</label>
+          <input id="counsel-input" class="counsel-input" type="text" maxlength="500" autocomplete="off" spellcheck="true" placeholder="Or type what weighs on you..." aria-describedby="counsel-status counsel-error">
+          <button id="counsel-send" class="button primary counsel-send" type="submit">Speak</button>
+        </form>
+        <p id="counsel-status" class="bar-status" aria-live="polite"></p>
+        <p id="counsel-error" class="field-error" aria-live="polite"></p>
+        <p class="safety-note" role="alert" hidden>If you are in danger or might hurt yourself, please call your local emergency number or a suicide and crisis line now, or tell someone near you.</p>
+        <button class="button table-continue" data-gate="rise" type="button" hidden>Rise from the table</button>
+      </div>
+    </section>
+
+    <!-- STEP 7: The Way Home -->
+    <section class="scene scene-cine scene-homeward" data-step="STEP_7" aria-labelledby="step7-title" hidden>
+      <h2 id="step7-title" class="chapter" tabindex="-1">VII &middot; The Way Home</h2>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="photo-bd photo-road-home optional-image" data-img="assets/road_backToHome.jpeg"></div>
+        <!-- The Ugly Man's walk home: shown only while it plays, from the moment he appears until he turns to smoke. -->
+        <video class="clip escort-video" muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+          <source src="assets/ugly-man-escort.mp4" type="video/mp4">
+        </video>
+        <div class="photo-bd photo-bats optional-image" data-img="assets/bg_flyingBats.jpeg"></div>
+        <div class="photo-bd photo-home optional-image" data-img="assets/home.jpeg"></div>
+      </div>
+      <div class="cine-stage">
+        <div class="actor cat-big" data-art="cat-walking cat-sitting"><span class="cat-saddle"></span></div>
+        <div class="rim-smoke skel-smoke" aria-hidden="true"></div>
+        <div class="gate-slot"></div>
+        <i class="gate-target" aria-hidden="true"></i>
+      </div>
+      <div class="path-ui"><div class="path-ui-inner">
+        <div class="companions"><div class="player-slot"></div></div>
+      </div></div>
+    </section>
+
+    <!-- FINALE: The Witch Returns -->
+    <section class="scene scene-cine scene-finale" data-step="FINALE" aria-labelledby="finale-title" hidden>
+      <h2 id="finale-title" class="chapter" tabindex="-1">The Witch Returns</h2>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="photo-bd photo-home optional-image" data-img="assets/home.jpeg"></div>
+        <div class="horror-vignette"></div>
+      </div>
+      <div class="cine-stage" aria-hidden="true">
+        <div class="actor witch-figure finale-witch" data-actor="witch" data-art="witch"></div>
+        <div class="rim-smoke witch-smoke"></div>
+      </div>      <button id="finale-gate" class="door-prop" data-gate="home-door" type="button" hidden aria-label="Open the door of home"></button>
+      <div class="finale-slot player-slot"></div>
+    </section>
+
+    <!-- COMPLETE: home, warm and open -->
+    <section class="scene scene-cine scene-complete scene-home" data-step="COMPLETE" aria-labelledby="complete-title" hidden>
+      <div class="cine-backdrop" aria-hidden="true">
+        <div class="photo-bd photo-home optional-image" data-img="assets/home.jpeg"></div>
+      </div>      <div class="home-door-slot"></div>
+      <div class="home-path-slot player-slot"></div>
+      <!-- The closing banner: the banner picture fills the whole screen, with the title over it. -->
+      <div class="complete-banner">
+        <span class="banner-photo optional-image" data-img="assets/background_forThankYouBanner.jpeg" aria-hidden="true"></span>
+        <h2 id="complete-title" class="complete-title" tabindex="-1">SESSION COMPLETE. THANK YOU FOR JOINING</h2>
+      </div>    </section>
+
+  </main>
+
+  <div id="player-home" hidden>
+    <div id="player" class="player" hidden>
+      <span class="avatar-art player-art optional-image" role="img" aria-label="You"><i class="a-body"></i><i class="a-head"></i><i class="a-extra"></i></span><span class="player-arm" aria-hidden="true"><i class="player-hand"></i></span>
+      <span class="player-chocolate" data-art="chocolate" aria-hidden="true"><svg viewBox="0 0 48 30" focusable="false"><path d="M2 9 L9 15 L2 21 Z" fill="#e0a83a"/><path d="M46 9 L39 15 L46 21 Z" fill="#e0a83a"/><rect x="9" y="6" width="30" height="18" rx="4" fill="#e0a83a"/></svg></span>
+      <span class="player-gifts" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <noscript><p class="noscript">This story needs JavaScript to walk the path with you.</p></noscript>
+</body>
+</html>

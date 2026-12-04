@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>BookMyFlight</title>
+  <link rel="stylesheet" href="/flight.css">
+  <script type="module" src="/flight.js"></script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+  <header class="topbar glass">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M3 17.5 29 5 21 27l-5.2-7.6L11 24l1.2-7.4z" fill="currentColor"/></svg>
+      <h1 class="brand-name">BookMyFlight</h1>
+    </div>
+    <nav class="app-switch" aria-label="Switch app">
+      <a class="app-switch-link" href="/">Phantom Peace</a>
+      <a class="app-switch-link is-current" href="/flight/ui" aria-current="page">BookMyFlight</a>
+    </nav>
+  </header>
+  <main id="flight-app" class="app">
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+    <div class="grid">
+      <!-- Search -->
+      <section class="panel glass wide" id="search-panel" aria-labelledby="search-title">
+        <h2 id="search-title" class="panel-title">Search flights</h2>
+        <form id="search-form" class="row-form" novalidate>
+          <label>From <input id="search-from" type="text" maxlength="3" placeholder="DEL" autocomplete="off" spellcheck="false"></label>
+          <label>To <input id="search-to" type="text" maxlength="3" placeholder="BOM" autocomplete="off" spellcheck="false"></label>
+          <label>Date <input id="search-date" type="text" placeholder="2026-12-05" autocomplete="off" spellcheck="false"></label>
+          <div class="row-actions">
+            <button class="btn btn-primary-inline" type="submit">Search</button>
+            <button id="search-reset" class="btn btn-quiet" type="button">Show All Flights</button>
+          </div>
+        </form>
+        <p id="search-note" class="note" aria-live="polite"></p>
+        <ol id="search-results" class="results" aria-live="polite"></ol>
+      </section>
+      <!-- Booking -->
+      <section class="panel glass" id="book-panel" aria-labelledby="book-title">
+        <h2 id="book-title" class="panel-title">Book a flight</h2>
+        <form id="book-form" novalidate autocomplete="off">
+          <div class="fields">
+            <label class="field">Passenger name
+              <input id="f-name" name="passenger_name" type="text" aria-describedby="h-name">
+              <small class="hint" id="h-name" data-hint="name"></small>
+            </label>
+            <label class="field">Seat number
+              <input id="f-seat" name="seat" type="text" placeholder="14A" aria-describedby="h-seat">
+              <small class="hint" id="h-seat" data-hint="seat"></small>
+            </label>
+            <label class="field">Amount (USD)
+              <input id="f-amount" name="amount" type="text" inputmode="decimal" aria-describedby="h-amount">
+              <small class="hint" id="h-amount" data-hint="amount"></small>
+            </label>
+          </div>
+          <fieldset class="details">
+            <legend>Flight details</legend>
+            <div class="fields">
+              <label class="field">Flight number
+                <input id="f-flightNumber" name="flight_number" type="text" placeholder="BM402" aria-describedby="h-flightNumber">
+                <small class="hint" id="h-flightNumber" data-hint="flightNumber"></small>
+              </label>
+              <label class="field">From
+                <input id="f-origin" name="origin" type="text" placeholder="DEL" aria-describedby="h-origin">
+                <small class="hint" id="h-origin" data-hint="origin"></small>
+              </label>
+              <label class="field">To
+                <input id="f-destination" name="destination" type="text" placeholder="BOM" aria-describedby="h-destination">
+                <small class="hint" id="h-destination" data-hint="destination"></small>
+              </label>
+              <label class="field">Date
+                <input id="f-date" name="date" type="text" placeholder="2026-12-05" aria-describedby="h-date">
+                <small class="hint" id="h-date" data-hint="date"></small>
+              </label>
+            </div>
+          </fieldset>
+          <button id="book-button" class="btn btn-primary" type="submit">Book Flight</button>
+          <p class="note">Booking a family? After each ticket, only the name and seat clear. Type the next passenger and book again.</p>
+        </form>
+      </section>
+      <!-- Booked tickets -->
+      <section class="panel glass" id="tickets-panel" aria-labelledby="tickets-title">
+        <div class="panel-head">
+          <h2 id="tickets-title" class="panel-title">Booked Tickets (Total: <span id="tickets-total">0</span>)</h2>
+          <button id="tickets-refresh" class="btn btn-quiet" type="button">Refresh</button>
+        </div>
+        <ol id="tickets-list" class="passes" aria-live="polite"></ol>
+      </section>
+      <!-- My bookings -->
+      <section class="panel glass wide" id="bookings-panel" aria-labelledby="bookings-title">
+        <div class="panel-head">
+          <h2 id="bookings-title" class="panel-title">My Bookings</h2>
+          <div class="refresh-group">
+            <span id="bookings-status" class="status" role="status" aria-live="polite"></span>
+            <button id="bookings-refresh" class="btn btn-quiet" type="button">Refresh</button>
+          </div>
+        </div>
+        <ol id="bookings-list" class="bookings"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
