@@ -39,6 +39,10 @@ Then open:
 - Phantom Peace: <http://localhost:8080/>
 - BookMyFlight: <http://localhost:8080/flight/ui>
 
+
+**Live Demo:**
+https://skeleton-crew-live.onrender.com
+
 The server prints two signed tokens (Ghost and Flight) when it starts. Use them in the `X-App-Id` header when you call the API directly.
 
 > **Demo mode.** `SWITCH_DEMO=1` is what lets a browser use the apps, because a browser cannot hold the signing secret. It lets `/ghost?demo=true` answer without a header, and it turns on `/flight/demo-tokens`, which gives any visitor valid signed tokens, including the Flight one that can write bookings. Use it for demos only. Without it, requests need a real `X-App-Id`, and BookMyFlight shows "Online booking is not available right now."
